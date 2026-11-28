@@ -7,6 +7,7 @@ import ProfessionalProfileEditor from './ProfessionalProfileEditor';
 import ProfessionalStatistics from './ProfessionalStatistics';
 import BarberAppointments from './BarberAppointments';
 import SessionNav from './SessionNav.astro';
+import LocationPicker from './LocationPicker.astro';
 import {
   Pencil,
   FileCheck2,
@@ -83,6 +84,18 @@ import {
             <input name="direccion" type="text" maxlength="180" required placeholder="Ej: Avenida Central 123, Concepción" />
           </label>
 
+          <div class="workplace-address-search geo-actions">
+            <button id="search-workplace-address" type="button" aria-controls="workplace-address-results">Buscar dirección en el mapa</button>
+            <button id="confirm-workplace-point" type="button" hidden>Confirmar punto para esta dirección</button>
+          </div>
+          <div id="workplace-address-results" class="workplace-address-results" role="group" aria-label="Direcciones encontradas" hidden></div>
+          <LocationPicker id="workplace-location" label="Ubicación del establecimiento (opcional)" />
+          <div class="workplace-address-help">
+            <p class="workplace-helper">Selecciona el lugar donde atiendes. Usa tu ubicación actual solo si estás en el establecimiento.</p>
+            <p id="workplace-address-status" class="workplace-helper" role="status" aria-live="polite">Al seleccionar un punto, se completará una dirección aproximada. Puedes corregirla antes de guardar.</p>
+            <button id="lookup-workplace-address" type="button" hidden>Buscar dirección del punto</button>
+            <p class="workplace-helper">Al buscar se consulta en OpenStreetMap la dirección o el punto del establecimiento. Revisa las coincidencias antes de guardar. Datos: <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">© OpenStreetMap contributors</a>.</p>
+          </div>
           <p id="workplace-message" class="workplace-message" role="status"></p>
 
           <div class="workplace-actions">
@@ -212,6 +225,9 @@ import {
   import { confirmAction, notifyError, notifySuccess } from '../lib/notifications';
   import { requireSession, authFetch as fetch, API_URL, cacheSessionUser } from '../lib/session';
   import { safePhotoUrl } from '../lib/profilePhoto';
+  import { createLocationPicker } from '../lib/locationPicker';
+  import { validCoordinates } from '../lib/geolocation';
+  import { bindWorkplaceAddress } from '../lib/workplaceAddress';
   void (async () => {
     if (!(await requireSession())) return;
 
@@ -319,6 +335,14 @@ import {
   const deleteWorkplaceButton = document.querySelector<HTMLButtonElement>('#delete-workplace');
   const workplaceNameInput = workplaceForm?.elements.namedItem('nombre_barberia') as HTMLInputElement | null;
   const workplaceAddressInput = workplaceForm?.elements.namedItem('direccion') as HTMLInputElement | null;
+  const workplaceAddress = bindWorkplaceAddress(workplaceAddressInput!, document.querySelector<HTMLElement>('#workplace-address-status')!,
+    document.querySelector<HTMLButtonElement>('#lookup-workplace-address')!, saveWorkplaceButton!, {
+      search: document.querySelector<HTMLButtonElement>('#search-workplace-address')!,
+      confirm: document.querySelector<HTMLButtonElement>('#confirm-workplace-point')!,
+      results: document.querySelector<HTMLElement>('#workplace-address-results')!,
+      setPoint: point => workplacePicker.setValue(point, 'Ubicación encontrada'),
+    });
+  const workplacePicker = createLocationPicker(document.querySelector<HTMLElement>('#workplace-location')!, point => workplaceAddress.select(point));
   const bankingForm = document.querySelector<HTMLFormElement>('#banking-form');
   const bankingStatus = document.querySelector<HTMLElement>('#banking-status');
   const bankingHelper = document.querySelector<HTMLElement>('#banking-helper');
@@ -333,7 +357,7 @@ import {
   const bankingInputs = bankingForm
     ? Array.from(bankingForm.querySelectorAll<HTMLInputElement>('input'))
     : [];
-  let currentWorkplace: { id: number; nombre_barberia?: string | null; direccion?: string | null } | null = null;
+  let currentWorkplace: { id: number; nombre_barberia?: string | null; direccion?: string | null; latitud?: number | null; longitud?: number | null } | null = null;
   let currentBankingData: {
     bancoNombre?: string | null;
     bancoRut?: string | null;
@@ -486,6 +510,9 @@ import {
     workplaceAddressInput.value = workplace?.direccion || '';
     workplaceNameInput.readOnly = Boolean(workplace);
     workplaceAddressInput.readOnly = Boolean(workplace);
+    workplacePicker.setValue(validCoordinates(workplace) ? workplace : null);
+    workplacePicker.setEditable(!workplace);
+    workplaceAddress.reset(validCoordinates(workplace) ? workplace : null);
     saveWorkplaceButton.textContent = 'Crear lugar de trabajo';
     saveWorkplaceButton.hidden = Boolean(workplace);
 
@@ -527,6 +554,8 @@ import {
     isEditingWorkplace = true;
     workplaceNameInput.readOnly = false;
     workplaceAddressInput.readOnly = false;
+    workplacePicker.setEditable(true);
+    workplaceAddress.reset(workplacePicker.getValue());
     saveWorkplaceButton.hidden = false;
     saveWorkplaceButton.textContent = 'Guardar cambios';
     editWorkplaceButton.hidden = true;
@@ -544,11 +573,15 @@ import {
   workplaceForm?.addEventListener('submit', async (event) => {
     event.preventDefault();
     if (!token || !workplaceForm || !saveWorkplaceButton) return;
+    if (!workplaceAddress.canSave()) return;
+    workplaceAddress.cancel();
 
     const formData = new FormData(workplaceForm);
     const payload = {
       nombre_barberia: String(formData.get('nombre_barberia') || '').trim(),
       direccion: String(formData.get('direccion') || '').trim(),
+      latitud: workplacePicker.getValue()?.latitud ?? null,
+      longitud: workplacePicker.getValue()?.longitud ?? null,
     };
     const isEditing = Boolean(currentWorkplace) && isEditingWorkplace;
     if (currentWorkplace && !isEditing) return;
@@ -557,6 +590,7 @@ import {
       : `${API_URL}/lugartrabajo`;
 
     saveWorkplaceButton.disabled = true;
+    workplacePicker.setEditable(false);
     saveWorkplaceButton.textContent = 'Guardando...';
     setWorkplaceMessage();
 
@@ -582,6 +616,7 @@ import {
       );
     } finally {
       saveWorkplaceButton.disabled = false;
+      workplacePicker.setEditable(!currentWorkplace || isEditingWorkplace);
       if (!saveWorkplaceButton.hidden) {
         saveWorkplaceButton.textContent = currentWorkplace ? 'Guardar cambios' : 'Crear lugar de trabajo';
       }

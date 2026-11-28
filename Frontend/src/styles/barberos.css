@@ -227,7 +227,7 @@
   border-radius: 8px;
   display: grid;
   gap: 1rem;
-  grid-template-columns: minmax(260px, 1fr) minmax(190px, 260px);
+  grid-template-columns: minmax(260px, 1fr) minmax(190px, 260px) auto;
   margin-bottom: 1.15rem;
   padding: 1rem;
 }
@@ -704,7 +704,7 @@ html[data-theme='dark'] .barbers-pagination button:disabled {
   }
 
   .barbers-filters {
-    grid-template-columns: 1fr minmax(190px, 260px);
+    grid-template-columns: 1fr minmax(190px, 260px) auto;
   }
 }
 

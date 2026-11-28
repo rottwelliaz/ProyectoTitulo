@@ -8,6 +8,7 @@ import { ScheduleError, scheduleFailure, withSchedule, durationOf, endOf, freeIn
 import { historicalAppointment } from '../services/reservationLifecycle';
 import { availabilitySnapshot } from '../services/availability';
 import { calendarConfiguration } from '../services/calendarGrid';
+import { dayBlockingSnapshot, dayBlockOrigin } from '../services/dayBlocking';
 
 const failure = (res: Response, error: unknown) => {
   if (error instanceof RangeError) return res.status(400).json({ message: error.message });
@@ -132,5 +133,53 @@ export const deleteProfessionalBlock = async (req: AuthRequest, res: Response) =
       await tx.agendaBloqueo.delete({ where: { id: block.id } });
     });
     return res.status(204).send();
+  } catch (error) { return failure(res, error); }
+};
+
+const dayValidation = Joi.object({
+  fecha: Joi.string().pattern(/^\d{4}-\d{2}-\d{2}$/).required(),
+  revision: Joi.string().length(64).hex().required(),
+}).unknown(false);
+
+export const getProfessionalDayBlocking = async (req: AuthRequest, res: Response) => {
+  try {
+    const profile = await ownProfile(req);
+    const { error } = dayValidation.fork('revision', field => field.forbidden()).validate(req.query);
+    if (error) throw new RangeError('Indica solamente fecha con formato YYYY-MM-DD');
+    const day = req.query.fecha as string;
+    const result = await withSchedule(profile.id, tx => dayBlockingSnapshot(tx, profile.id, day));
+    return res.json({ fecha: day, revision: result.revision, reservasExistentes: result.reservasExistentes,
+      intervalosDisponibles: result.available.length, bloqueosJornada: result.ownBlocks.filter(b => +b.fin > Date.now()).length });
+  } catch (error) { return failure(res, error); }
+};
+
+export const changeProfessionalDayBlocking = (unblock = false) => async (req: AuthRequest, res: Response) => {
+  try {
+    const profile = await ownProfile(req);
+    if (dayValidation.validate(req.body).error) throw new RangeError('Indica fecha y revisión de la jornada, sin campos adicionales');
+    const { fecha: day, revision } = req.body as { fecha: string; revision: string };
+    const { end } = businessRange(day);
+    const result = await withSchedule(profile.id, async tx => {
+      const snapshot = await dayBlockingSnapshot(tx, profile.id, day);
+      if (+end <= Date.now()) throw new ScheduleError(409, 'No puedes modificar una jornada pasada');
+      if (revision !== snapshot.revision) throw new ScheduleError(409, 'La jornada cambió o recibió una reserva. Vuelve a seleccionar la acción para revisar y confirmar la información actualizada.');
+      if (unblock) {
+        const now = new Date(Date.now());
+        const future = snapshot.ownBlocks.filter(b => b.inicio >= now);
+        if (future.length) await tx.agendaBloqueo.deleteMany({ where: { barberoId: profile.id, id: { in: future.map(b => b.id) } } });
+        // Preserve elapsed history when unblocking the remaining part of today.
+        const started = snapshot.ownBlocks.filter(b => b.inicio < now && b.fin > now);
+        for (const block of started) await tx.agendaBloqueo.update({ where: { id: block.id }, data: { fin: now } });
+        return { modificados: future.length + started.length, reservasExistentes: snapshot.reservasExistentes };
+      }
+      const cutoff = Date.now() + 1;
+      const intervals = snapshot.available.map(part => ({ ...part, inicio: new Date(Math.max(+part.inicio, cutoff)) }))
+        .filter(part => part.inicio < part.fin);
+      if (intervals.length) await tx.agendaBloqueo.createMany({ data: intervals.map(part => ({
+        barberoId: profile.id, inicio: part.inicio, fin: part.fin, tipo: 'bloqueado', origen: dayBlockOrigin(day),
+      })) });
+      return { modificados: intervals.length, reservasExistentes: snapshot.reservasExistentes };
+    });
+    return res.json(result);
   } catch (error) { return failure(res, error); }
 };

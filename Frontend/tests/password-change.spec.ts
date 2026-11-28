@@ -176,7 +176,7 @@ for (const role of ['barbero', 'admin']) {
     await page.setViewportSize({ width, height: 844 });
     const { calls } = await profileFixture(page, role);
     await ready(page, role === 'barbero' ? '/perfil-profesional' : '/admin');
-    await page.getByRole('button', { name: 'Abrir menú de usuario' }).click();
+    await page.locator('[data-session-trigger]').click();
     await page.locator('[data-session-dropdown]').getByRole('link', { name: 'Mi perfil', exact: true }).click();
     await expect(page).toHaveURL(/\/perfil$/);
     await expect(page.locator('#password-change-form')).toBeVisible();

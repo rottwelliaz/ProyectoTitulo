@@ -6,6 +6,11 @@
   "scripts": {
     "dev": "ts-node-dev --respawn src/index.ts",
     "start": "ts-node src/index.ts",
+    "start:local": "node --env-file=.env -r ts-node/register src/index.ts",
+    "mail:verify": "node --env-file=.env -r ts-node/register src/scripts/mail.ts verify",
+    "mail:test": "node --env-file=.env -r ts-node/register src/scripts/mail.ts send",
+    "test:mail": "node --test tests/mail.test.cjs",
+    "test:appointment-mail": "node --test tests/appointment-notifications.test.cjs",
     "db:migrate": "prisma migrate deploy",
     "db:seed": "prisma db seed",
     "prisma:generate": "prisma generate",
@@ -30,6 +35,7 @@
     "express": "^4.18.2",
     "joi": "^18.2.3",
     "jsonwebtoken": "~9.0.2",
+    "nodemailer": "^10.6.1",
     "sharp": "^0.35.5"
   },
   "devDependencies": {
@@ -38,6 +44,7 @@
     "@types/express": "^4.17.20",
     "@types/jsonwebtoken": "^9.0.5",
     "@types/node": "^20.9.0",
+    "@types/nodemailer": "^8.0.2",
     "prisma": "^4.16.0",
     "ts-node": "^10.9.1",
     "ts-node-dev": "^2.0.0",

@@ -1,0 +1,118 @@
+import { CONCEPCION, currentPosition, validCoordinates, type Coordinates } from './geolocation';
+import type * as Leaflet from 'leaflet';
+
+export function createLocationPicker(root: HTMLElement, onChange: (point: Coordinates | null) => void = () => {}) {
+  const container = root.querySelector<HTMLElement>('[data-geo-map]')!;
+  const status = root.querySelector<HTMLElement>('[data-geo-status]')!;
+  const mapError = root.querySelector<HTMLElement>('[data-geo-map-error]')!;
+  const locate = root.querySelector<HTMLButtonElement>('[data-geo-locate]')!;
+  const clear = root.querySelector<HTMLButtonElement>('[data-geo-clear]')!;
+  let point: Coordinates | null = null;
+  let editable = true;
+  let requestVersion = 0;
+  let map: Leaflet.Map | undefined;
+  let marker: Leaflet.Marker | undefined;
+  let L: typeof Leaflet | undefined;
+
+  const showPoint = () => {
+    root.dataset.latitud = point ? String(point.latitud) : '';
+    root.dataset.longitud = point ? String(point.longitud) : '';
+    clear.disabled = !editable || !point;
+    if (!map || !L) return;
+    if (point) {
+      const latLng: Leaflet.LatLngTuple = [point.latitud, point.longitud];
+      if (!marker) {
+        marker = L.marker(latLng, {
+          draggable: editable, autoPan: true, title: 'Ubicación seleccionada',
+          // A CSS marker avoids broken default image paths in Astro/Vite builds.
+          icon: L.divIcon({ className: 'geo-marker', html: '<span></span>', iconSize: [26, 26], iconAnchor: [13, 13] }),
+        }).addTo(map);
+        marker.on('dragend', () => {
+          const position = marker!.getLatLng().wrap();
+          select({ latitud: position.lat, longitud: position.lng }, 'Ubicación manual seleccionada');
+        });
+      }
+      marker.setLatLng(latLng);
+      if (editable) marker.dragging?.enable(); else marker.dragging?.disable();
+      map.setView(latLng, Math.max(map.getZoom(), 15), { animate: false });
+    } else if (marker) { marker.remove(); marker = undefined; }
+  };
+
+  const select = (value: Coordinates | null, message: string, emit = true) => {
+    requestVersion++;
+    locate.disabled = !editable;
+    point = validCoordinates(value) ? { latitud: value.latitud, longitud: value.longitud } : null;
+    status.textContent = point
+      ? `${message}: ${point.latitud.toFixed(6)}, ${point.longitud.toFixed(6)}.`
+      : 'Sin ubicación seleccionada. Puedes elegir un punto en el mapa.';
+    status.classList.toggle('is-selected', !!point);
+    showPoint();
+    if (emit) onChange(point);
+  };
+
+  async function initialize() {
+    try {
+      // This module is invoked only by Astro browser scripts. Never evaluate Leaflet during SSR.
+      L = await import('leaflet');
+      const center = point || CONCEPCION;
+      map = L.map(container, { scrollWheelZoom: false }).setView([center.latitud, center.longitud], point ? 16 : 13);
+      L.tileLayer(import.meta.env.PUBLIC_MAP_TILE_URL || 'https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
+        maxZoom: 19, referrerPolicy: 'strict-origin-when-cross-origin',
+        attribution: '&copy; <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap contributors</a>',
+      }).on('tileerror', () => {
+        mapError.hidden = false;
+        mapError.textContent = 'No se pudo cargar parte del mapa. Revisa tu conexión; puedes conservar el punto seleccionado o usar tu ubicación.';
+      }).addTo(map);
+      map.on('click', event => {
+        if (editable) select({ latitud: event.latlng.lat, longitud: event.latlng.wrap().lng }, 'Ubicación manual seleccionada');
+      });
+      container.addEventListener('keydown', event => {
+        if (editable && event.key === 'Enter') {
+          event.preventDefault();
+          const center = map!.getCenter().wrap();
+          select({ latitud: center.lat, longitud: center.lng }, 'Ubicación manual seleccionada');
+        }
+      });
+      showPoint();
+      // Mi negocio and the manual search map can start in hidden panels.
+      const resize = new ResizeObserver(() => { if (container.clientWidth && container.clientHeight) map?.invalidateSize({ pan: false }); });
+      resize.observe(container);
+    } catch {
+      mapError.hidden = false;
+      mapError.textContent = 'El mapa no está disponible. Intenta recargarlo; puedes continuar sin seleccionar ubicación.';
+    }
+  }
+
+  // Load tiles only when the user opens the relevant panel/map.
+  const visibility = new IntersectionObserver(entries => {
+    if (entries.some(entry => entry.isIntersecting)) { visibility.disconnect(); void initialize(); }
+  });
+  visibility.observe(container);
+
+  locate.addEventListener('click', async () => {
+    if (!editable) return;
+    const version = ++requestVersion;
+    locate.disabled = true;
+    status.textContent = 'Buscando tu ubicación…';
+    try {
+      const result = await currentPosition();
+      if (version !== requestVersion || !editable) return;
+      select(result.coordinates, `Ubicación detectada (precisión aproximada: ${Math.round(result.accuracy)} m)`);
+    } catch (error) {
+      if (version === requestVersion) status.textContent = error instanceof Error ? error.message : 'Ubicación no disponible. Selecciona un punto en el mapa.';
+    } finally { if (version === requestVersion) locate.disabled = !editable; }
+  });
+  clear.addEventListener('click', () => { if (editable) select(null, ''); });
+  showPoint();
+  return {
+    getValue: () => point ? { ...point } : null,
+    setValue: (value: Coordinates | null, message = 'Ubicación registrada') => select(value, message, false),
+    setEditable(value: boolean) {
+      editable = value;
+      requestVersion++;
+      locate.disabled = !value;
+      root.classList.toggle('is-readonly', !value);
+      showPoint();
+    },
+  };
+}

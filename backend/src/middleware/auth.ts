@@ -18,8 +18,9 @@ export const authenticate = async (req: AuthRequest, res: Response, next: NextFu
     // Verificar que el usuario exista
     const userId = typeof payload.id === 'string' ? Number(payload.id) : payload.id;
     if (!Number.isSafeInteger(userId) || userId <= 0) return res.status(401).json({ message: 'Token inválido' });
-    const user = await prisma.user.findUnique({ where: { id: userId }, select: { id: true, rol: true, aprobado: true, activo: true } });
+    const user = await prisma.user.findUnique({ where: { id: userId }, select: { id: true, rol: true, aprobado: true, activo: true, sessionVersion: true } });
     if (!user) return res.status(401).json({ message: 'Usuario no encontrado' });
+    if ((payload.sessionVersion ?? 0) !== (user.sessionVersion ?? 0)) return res.status(401).json({ message: 'Tu sesión expiró. Inicia sesión nuevamente.' });
     if (user.activo === false) return res.status(403).json({ message: 'La cuenta está deshabilitada' });
     req.user = { id: user.id, rol: user.rol, aprobado: user.aprobado };
     next();

@@ -12,6 +12,8 @@ import { professionalSelect } from '../services/professionalPrivacy';
 import { reserveEmail } from '../services/accountEmail';
 import { publicUserSelect } from '../services/publicProfile';
 import { removeAccount } from '../services/removeAccount';
+import { sendWelcomeEmail } from '../services/welcomeEmail';
+import { nearbyBarbers, nearbyQuery } from '../services/geolocation';
 
 // Crear usuario
 export const createUser = async (req: Request, res: Response) => {
@@ -41,7 +43,10 @@ export const createUser = async (req: Request, res: Response) => {
       });
     });
 
-    const { password: _p, ...safe } = user;
+    const { password: _p, passwordResetHash: _rh, passwordResetExpiresAt: _re, sessionVersion: _sv, ...safe } = user;
+
+    // Send outside the transaction and do not delay the registration response.
+    void sendWelcomeEmail({ nombre: user.nombre, email: user.email, rol: selectedRole });
 
     return res.status(201).json(safe);
   } catch (error) {
@@ -55,6 +60,8 @@ export const createUser = async (req: Request, res: Response) => {
 // Obtener usuarios, opcionalmente filtrados por rol
 export const getUsers = async (req: Request, res: Response) => {
   try {
+    const geographic = nearbyQuery(req.query);
+    if (geographic && req.query.rol !== 'barbero') return res.status(400).json({ message: 'El filtro geográfico solo está disponible para barberos.' });
     const rol = typeof req.query.rol === 'string' ? req.query.rol : undefined;
     const rolesPermitidos = ['cliente', 'barbero', 'admin'];
 
@@ -98,8 +105,10 @@ export const getUsers = async (req: Request, res: Response) => {
       },
     });
 
-    return res.json(users);
+    return res.json(geographic ? nearbyBarbers(users, geographic) : users);
   } catch (error) {
+    const failure = scheduleFailure(error);
+    if (failure) return res.status(failure.status).json({ message: failure.message });
     console.error('getUsers error', error);
     return res.status(500).json({ message: 'Error al obtener usuarios' });
   }
@@ -329,7 +338,7 @@ export const updateUser = async (req: AuthRequest, res: Response) => {
     });
 
     });
-    const { password: _p, ...safe } = updated;
+    const { password: _p, passwordResetHash: _rh, passwordResetExpiresAt: _re, sessionVersion: _sv, ...safe } = updated;
     return res.json(safe);
   } catch (error) {
     const known = scheduleFailure(error);

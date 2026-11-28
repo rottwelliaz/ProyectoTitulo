@@ -1,8 +1,10 @@
 import { fulfillDataTable } from './datatable-fixture';
+import { mockMapTiles } from './map-fixture';
 import { test, expect, type Page } from '@playwright/test';
 const photo = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAIAAAACCAIAAAD91JpzAAAACXBIWXMAAAPoAAAD6AG1e1JrAAAAEUlEQVQImWMQMgkTMgljgFAAEA4CcV2GZ44AAAAASUVORK5CYII=';
 
 async function fixture(page: Page, theme = 'original') {
+  await mockMapTiles(page);
   const state = {
     fail: '', requests: [] as string[],
     availability: [] as { inicio: string; fin: string }[],

@@ -1,10 +1,13 @@
 ---
+import { randomUUID } from 'node:crypto';
 interface Props {
   showHome?: boolean;
   label?: string;
 }
 
 const { showHome = true, label = 'Navegación de cuenta' } = Astro.props;
+const menuId = `session-menu-${randomUUID()}`;
+const descriptionId = `${menuId}-description`;
 ---
 
 <div class="session-nav" data-session-nav role="navigation" aria-label={label} aria-busy="true">
@@ -26,7 +29,8 @@ const { showHome = true, label = 'Navegación de cuenta' } = Astro.props;
       class="session-user-trigger"
       data-session-trigger
       type="button"
-      aria-label="Abrir menú de usuario"
+      aria-describedby={descriptionId}
+      aria-controls={menuId}
       aria-expanded="false"
     >
       <span class="session-user-avatar" data-user-avatar aria-hidden="true">
@@ -38,13 +42,14 @@ const { showHome = true, label = 'Navegación de cuenta' } = Astro.props;
       </span>
       <svg class="session-user-chevron" viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>
     </button>
+    <span id={descriptionId} hidden>Abrir menú de usuario</span>
 
-    <div class="session-user-dropdown" data-session-dropdown aria-hidden="true">
-      <a href="/perfil">Mi perfil</a>
-      <a href="/perfil-profesional" data-session-role-link="barbero" hidden>Perfil profesional</a>
-      <a href="/admin" data-session-role-link="admin" hidden>Panel de administración</a>
-      <a href="/mensajes" data-session-role-link="cliente barbero" hidden>Mensajes</a>
-      <a href="/configuracion">Configuración</a>
+    <div id={menuId} class="session-user-dropdown" data-session-dropdown aria-hidden="true">
+      <a href="/perfil" tabindex="0">Mi perfil</a>
+      <a href="/perfil-profesional" tabindex="0" data-session-role-link="barbero" hidden>Perfil profesional</a>
+      <a href="/admin" tabindex="0" data-session-role-link="admin" hidden>Panel de administración</a>
+      <a href="/mensajes" tabindex="0" data-session-role-link="cliente barbero" hidden>Mensajes</a>
+      <a href="/configuracion" tabindex="0">Configuración</a>
       <button type="button" data-session-logout>Cerrar sesión</button>
     </div>
   </div>

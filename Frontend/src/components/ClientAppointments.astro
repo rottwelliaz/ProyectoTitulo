@@ -34,6 +34,12 @@
     const user = await requireSession();
     if (user?.rol !== 'cliente') return;
     const token = localStorage.getItem('token');
+    let reviewed = new Set<string>();
+    let reviewsLoaded = false;
+    try {
+      const response = await fetch(`${API_URL}/citas/cliente/resenas`, { headers: { Authorization: `Bearer ${token}` } });
+      if (response.ok) { reviewed = new Set((await response.json()).map((item: { citaId: string }) => item.citaId)); reviewsLoaded = true; }
+    } catch { /* The appointment list remains usable if review lookup fails. */ }
     const clientAppointmentsList = document.querySelector<HTMLElement>('#client-appointments-list');
     const clientAppointmentsView = document.querySelector<HTMLSelectElement>('#client-appointments-view');
 
@@ -84,6 +90,7 @@
               <small>${hasProof ? 'Comprobante adjuntado' : 'Reserva sin comprobante'}</small>
             </div>
             <div class="client-appointment-actions">
+              ${reviewed.has(appointment.id) ? '<span>Reseña enviada</span>' : ['confirmada','finalizada'].includes(status) && end && end <= new Date() ? `<a href="/resena?cita=${encodeURIComponent(appointment.id)}">${reviewsLoaded ? 'Confirmar atención' : 'Consultar reseña'}</a>` : ''}
               <span class="client-appointment-status is-${escapeHtml(status)}">
                 ${escapeHtml(statusLabels[status] || status)}
               </span>

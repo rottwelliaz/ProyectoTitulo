@@ -4,6 +4,36 @@ import type { AuthRequest } from '../middleware/auth';
 import { professionalSelect } from '../services/professionalPrivacy';
 import { getOwnBarberProfile } from '../services/barberProfile';
 import { toNumber } from '../utils/number';
+import { workplaceCoordinates } from '../services/geolocation';
+import { scheduleFailure } from '../services/schedule';
+import { reverseGeocodeWorkplace } from '../services/reverseGeocoding';
+import { searchWorkplaceAddress } from '../services/forwardGeocoding';
+
+export const searchAddress = async (req: AuthRequest, res: Response) => {
+  res.set('Cache-Control', 'no-store');
+  try { return res.json({ resultados: await searchWorkplaceAddress(req.body?.direccion) }); }
+  catch(error) {
+    const failure = scheduleFailure(error);
+    if (failure?.status === 429) res.set('Retry-After','2');
+    return res.status(failure?.status ?? 503).json({message:failure?.message ?? 'No se pudo buscar la dirección.'});
+  }
+};
+
+export const lookupWorkplaceAddress = async (req: AuthRequest, res: Response) => {
+  try {
+    const point = workplaceCoordinates(req.body);
+    if (typeof point.latitud !== 'number' || typeof point.longitud !== 'number') {
+      return res.status(400).json({ message: 'Selecciona un punto válido para buscar la dirección.' });
+    }
+    const address = await reverseGeocodeWorkplace({ latitud: point.latitud, longitud: point.longitud });
+    res.set('Cache-Control', 'no-store');
+    return res.json(address ?? { direccion: null, tieneNumero: false });
+  } catch (error) {
+    const failure = scheduleFailure(error);
+    if (failure?.status === 429) res.set('Retry-After', '2');
+    return res.status(failure?.status ?? 503).json({ message: failure?.message ?? 'No se pudo buscar la dirección. Escríbela manualmente.' });
+  }
+};
 
 const canAccessLugarTrabajo = async (lugarTrabajoId: number, req: AuthRequest) => {
   const lugarTrabajo = await prisma.lugarTrabajo.findUnique({
@@ -28,6 +58,7 @@ const canAccessLugarTrabajo = async (lugarTrabajoId: number, req: AuthRequest) =
 export const createLugarTrabajo = async (req: AuthRequest, res: Response) => {
   try {
     const { nombre_barberia, direccion, perfilBarberoId } = req.body;
+    const coordinates = workplaceCoordinates(req.body);
 
     if (typeof nombre_barberia !== 'string' || !nombre_barberia.trim() ||
         typeof direccion !== 'string' || !direccion.trim()) {
@@ -73,6 +104,7 @@ export const createLugarTrabajo = async (req: AuthRequest, res: Response) => {
         data: {
           nombre_barberia: nombre_barberia.trim(),
           direccion: direccion.trim(),
+          ...coordinates,
         },
       });
 
@@ -89,6 +121,8 @@ export const createLugarTrabajo = async (req: AuthRequest, res: Response) => {
 
     return res.status(201).json(created);
   } catch (error) {
+    const failure = scheduleFailure(error);
+    if (failure) return res.status(failure.status).json({ message: failure.message });
     console.error('createLugarTrabajo error', error);
     return res.status(500).json({ message: 'Error al crear lugar de trabajo' });
   }
@@ -177,6 +211,7 @@ export const updateLugarTrabajo = async (req: AuthRequest, res: Response) => {
     }
 
     const nombreBarberia = req.body.nombre_barberia;
+    const coordinates = workplaceCoordinates(req.body);
     const direccion = req.body.direccion;
     if ((nombreBarberia !== undefined && !String(nombreBarberia).trim()) ||
         (direccion !== undefined && !String(direccion).trim())) {
@@ -188,11 +223,14 @@ export const updateLugarTrabajo = async (req: AuthRequest, res: Response) => {
       data: {
         nombre_barberia: nombreBarberia !== undefined ? String(nombreBarberia).trim() : undefined,
         direccion: direccion !== undefined ? String(direccion).trim() : undefined,
+        ...coordinates,
       },
     });
 
     return res.json(updated);
   } catch (error) {
+    const failure = scheduleFailure(error);
+    if (failure) return res.status(failure.status).json({ message: failure.message });
     console.error('updateLugarTrabajo error', error);
     return res.status(500).json({ message: 'Error al editar lugar de trabajo' });
   }

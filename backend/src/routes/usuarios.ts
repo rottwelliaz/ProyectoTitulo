@@ -1,4 +1,5 @@
 import { Router } from 'express';
+import { publicRatings, publicReviews } from '../controllers/reviews';
 import {
   approveBarber,
   rejectBarber,
@@ -16,6 +17,8 @@ import { getDisponibilidad } from '../controllers/citas';
 import { registrationLimit, publicAvailabilityLimit } from '../middleware/security';
 
 const router = Router();
+router.get('/barberos/calificaciones', publicRatings);
+router.get('/barberos/:barberoId/resenas', publicReviews);
 
 router.post('/', registrationLimit, createUser);
 router.get('/barberos/:barberoId/perfil', getPublicProfile);

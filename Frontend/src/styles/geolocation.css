@@ -1,0 +1,50 @@
+:root {
+  --geo-surface: #062544; --geo-input: #03152d; --geo-text: #f5f7fa; --geo-muted: #ccd6e4;
+  --geo-border: #42709b; --geo-accent: #ffc400; --geo-success: #80df96; --geo-success-line: #28a745; --geo-marker-edge: #062544;
+}
+html[data-theme='light'] {
+  --geo-surface: var(--theme-surface); --geo-input: var(--theme-surface-soft);
+  --geo-text: var(--theme-text); --geo-muted: var(--theme-muted); --geo-border: #64748b;
+  --geo-accent: #815b00; --geo-success: #166534; --geo-success-line: #16803a; --geo-marker-edge: #0f172a;
+}
+html[data-theme='dark'] {
+  --geo-surface: var(--theme-surface); --geo-input: var(--theme-surface-soft);
+  --geo-text: var(--theme-text); --geo-muted: var(--theme-muted); --geo-border: #78879b; --geo-marker-edge: #f8fafc;
+}
+.location-picker { min-width: 0; color: var(--geo-text); background: var(--geo-surface); border-radius: 10px; padding: .85rem; }
+.geo-label { font-weight: 700; margin: 0 0 .4rem; }
+.geo-hint, .geo-status, .geo-error { font-size: .85rem; line-height: 1.5; margin: .5rem 0; overflow-wrap: anywhere; }
+.location-picker .geo-label { color: var(--geo-text) !important; }
+.location-picker .geo-hint,.nearby-filters > .geo-hint { color: var(--geo-muted) !important; }
+.location-picker .geo-status,.nearby-filters > .geo-status { color: var(--geo-text) !important; }
+.geo-map { height: 280px; width: 100%; border-radius: 10px; border: 1px solid var(--geo-border); z-index: 0; background: var(--geo-surface); }
+.geo-actions { display: flex; flex-wrap: wrap; gap: .6rem; margin: .7rem 0; }
+.geo-actions button, .nearby-toggle { background: var(--geo-surface); color: var(--geo-text); border: 1px solid var(--geo-border); padding: .65rem .85rem; border-radius: 8px; font: inherit; cursor: pointer; }
+.geo-actions button:first-child, .nearby-toggle[aria-pressed="true"] { background: #1261d8; border-color: #1261d8; color: #fff; }
+.geo-actions button:disabled { opacity: .55; cursor: default; }
+.geo-actions button:focus-visible, .nearby-toggle:focus-visible, .geo-map:focus-visible { outline: 3px solid var(--theme-focus, #ffc400); outline-offset: 3px; }
+.location-picker .geo-status.is-selected { color: var(--geo-success) !important; border-left: 3px solid var(--geo-success-line); padding-left: .5rem; }
+.location-picker .geo-error { color: var(--geo-accent) !important; }
+.geo-marker { background: transparent; }
+.geo-marker span { display: block; width: 26px; height: 26px; background: #ffc400; border: 4px solid var(--geo-marker-edge); border-radius: 50%; box-shadow: 0 1px 5px #03152d; }
+.geo-map .leaflet-control-attribution { color: #222; background: #fff; font-size: 11px; }
+.geo-map .leaflet-control-attribution a { color: #0756ad; }
+.is-readonly .geo-actions, .is-readonly .geo-hint { display: none; }
+.nearby-filters { background: var(--geo-surface); border: 1px solid var(--geo-border); border-radius: 12px; padding: 1rem; margin-top: 1rem; color: var(--geo-text); }
+.nearby-filters[hidden] { display: none; }
+.nearby-controls { display: flex; flex-wrap: wrap; align-items: center; gap: .8rem; }
+.nearby-controls label { display: flex; align-items: center; gap: .6rem; }
+.nearby-controls select { background: var(--geo-input); color: var(--geo-text); border: 1px solid var(--geo-border); border-color: var(--geo-border) !important; border-radius: 8px; padding: .65rem; max-width: 100%; }
+.nearby-filters details summary { cursor: pointer; color: var(--geo-accent); padding: .5rem 0; }
+.nearby-filters .geo-actions [data-geo-locate] { display: none; }
+.nearby-filters > .geo-hint { margin-bottom: 0; }
+.barber-distance { color: var(--geo-accent); font-size: .85rem; }
+.workplace-address-search, .workplace-address-results { grid-column: 1 / -1; }
+.workplace-address-results { display: grid; gap: .6rem; }
+.workplace-address-results button { background: var(--geo-surface); color: var(--geo-text); border: 1px solid var(--geo-border); border-radius: 8px; padding: .75rem; text-align: left; overflow-wrap: anywhere; }
+.workplace-address-results button:focus-visible { outline: 3px solid var(--theme-focus, #ffc400); outline-offset: 2px; }
+@media (max-width: 600px) {
+  .geo-map { height: 250px; }
+  .nearby-controls, .nearby-controls label { align-items: stretch; flex-direction: column; }
+  .nearby-controls button { width: 100%; }
+}

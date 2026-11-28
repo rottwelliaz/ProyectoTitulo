@@ -109,7 +109,7 @@ test('sidebar links and account menu still work after scrolling', async ({ page 
   await expect(page.locator('#mis-citas')).toBeVisible();
   await page.locator('.pro-nav-link[href="#configuracion-reservas"]').click();
   await expect(page.locator('#configuracion-reservas')).toBeVisible();
-  await page.getByRole('button', { name: 'Abrir menú de usuario' }).click();
+  await page.locator('[data-session-trigger]').click();
   await expect(page.getByRole('button', { name: 'Cerrar sesión', exact: true })).toBeVisible();
   await page.locator('[data-session-dropdown]').getByRole('link', { name: 'Configuración', exact: true }).click();
   await expect(page).toHaveURL(/\/configuracion/);

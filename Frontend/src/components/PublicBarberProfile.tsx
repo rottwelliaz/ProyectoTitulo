@@ -2,6 +2,8 @@ import { useEffect, useState } from 'react';
 import { API_URL, getSession, type SessionUser } from '../lib/session';
 import { safePhotoUrl } from '../lib/profilePhoto';
 import { businessDate, businessTime } from '../lib/businessTime';
+import PublicReviews from './PublicReviews';
+import '../styles/reviews.css';
 
 interface Service { id: string; nombre_servicio: string; descripcion: string | null; precio: number }
 interface Profile {
@@ -94,6 +96,7 @@ export default function PublicBarberProfile() {
         <strong>{money(item.precio)}</strong>
       </li>)}</ul> : <p>No hay servicios activos por el momento.</p>}
     </section>
+    <PublicReviews barberId={profile.id} />
     <section className="public-panel"><h2>Disponibilidad</h2><p>Horarios en Concepción (America/Santiago). La disponibilidad se confirma al reservar.</p>
       {canBook ? <>
         <div className="public-filters">

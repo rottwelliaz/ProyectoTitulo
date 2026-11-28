@@ -1,4 +1,5 @@
 import express from 'express';
+import { startAppointmentNotifications } from './services/appointmentNotifications';
 import { jwtSettings, corsOrigins } from './config/security';
 import { restrictedCors, safeErrors } from './middleware/security';
 import usuariosRoutes from './routes/usuarios';
@@ -39,6 +40,7 @@ app.use(safeErrors);
 const PORT = process.env.PORT || 3001;
 
 const server = app.listen(PORT, () => {
+  startAppointmentNotifications();
   console.log(`Backend iniciado en http://localhost:${PORT}`);
 });
 

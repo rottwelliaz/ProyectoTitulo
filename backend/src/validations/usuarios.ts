@@ -96,6 +96,13 @@ export const updateProfileValidation = Joi.object({
   'object.unknown': 'No se permiten campos adicionales en la edición de perfil',
 });
 
+export const recoveryEmailValidation = Joi.object({ email: email.required() }).required().unknown(false);
+export const resetPasswordValidation = Joi.object({
+  token: Joi.string().pattern(/^[a-f0-9]{64}$/).required().messages({ 'string.pattern.base': 'El enlace no es válido o ha expirado' }),
+  newPassword: password.required(),
+  confirmPassword: Joi.string().required().valid(Joi.ref('newPassword')).messages({ 'any.only': 'Las nuevas contraseñas no coinciden' }),
+}).required().unknown(false);
+
 export const changePasswordValidation = Joi.object({
   currentPassword: Joi.string().max(4096).required().messages({
     'any.required': 'Ingresa tu contraseña actual',

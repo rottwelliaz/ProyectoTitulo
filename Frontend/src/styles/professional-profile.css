@@ -530,7 +530,7 @@
 .calendar-day {
   display: grid;
   gap: 5px;
-  grid-template-rows: 52px repeat(var(--calendar-rows), 38px);
+  grid-template-rows: 86px repeat(var(--calendar-rows), 38px);
   align-content: start;
 }
 
@@ -570,6 +570,24 @@
   color: #ffffff;
   font-size: 0.78rem;
 }
+
+.calendar-day-action {
+  background: transparent;
+  border: 1px solid var(--pro-line, #65758b);
+  border-radius: 5px;
+  color: var(--pro-text, #eef4ff);
+  cursor: pointer;
+  font: inherit;
+  font-size: .68rem;
+  line-height: 1.2;
+  margin-top: .25rem;
+  min-height: 28px;
+  max-width: 100%;
+  padding: .25rem;
+}
+.calendar-day-action:hover:enabled { background: var(--pro-hover, rgba(128, 145, 168, .15)); }
+.calendar-day-action:focus-visible { outline: 2px solid var(--pro-accent, #4aa3ff); outline-offset: 2px; }
+.calendar-day-action:disabled { cursor: default; opacity: .55; }
 
 .calendar-day-header span {
   color: #c7d2e1;
@@ -1323,7 +1341,12 @@ html[data-theme='light'] .appointment-no-proof {
   margin-left: auto;
 }
 
-.workplace-actions button:disabled {
+  html[data-theme='light'] .workplace-actions #cancel-workplace-edit {
+    color: #b91c1c;
+    border-color: #b91c1c;
+  }
+
+  .workplace-actions button:disabled {
   cursor: wait;
   opacity: 0.65;
 }

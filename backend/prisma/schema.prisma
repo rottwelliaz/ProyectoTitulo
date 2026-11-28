@@ -24,10 +24,15 @@ enum CitaEstado {
 }
 
 model User {
+  asistencias ClientAttendance[]
+  resenas Review[]
   id             Int      @id @default(autoincrement())
   nombre         String
   email          String   @unique
   password       String
+  passwordResetHash String? @unique
+  passwordResetExpiresAt DateTime?
+  sessionVersion Int @default(0)
   telefono       String?
   foto_perfil    String?
   rol            UserRole @default(cliente)
@@ -74,6 +79,7 @@ model AgendaSemana {
 }
 
 model BarberProfile {
+  resenas Review[]
   id                  Int           @id @default(autoincrement())
   usuarioId           Int           @unique
   usuario             User          @relation(fields: [usuarioId], references: [id])
@@ -113,6 +119,8 @@ model LugarTrabajo {
   id              Int     @id @default(autoincrement())
   nombre_barberia String?
   direccion       String?
+  latitud         Float?
+  longitud        Float?
 
   barberos BarberProfile[]
 }
@@ -134,6 +142,9 @@ model Service {
 }
 
 model Cita {
+  asistenciaCliente ClientAttendance?
+  resena Review?
+  correos AppointmentEmail[]
   id                       String        @id @default(uuid())
   clienteId                Int?
   cliente                  User?         @relation("ClienteCitas", fields: [clienteId], references: [id], onDelete: Restrict)
@@ -156,6 +167,46 @@ model Cita {
   cambiosEstado            CitaCambioEstado[]
 
   @@index([barberoId, estado, fecha_hora])
+}
+
+model AppointmentEmail {
+  cancelledByRole String?
+  id Int @id @default(autoincrement())
+  citaId String
+  cita Cita @relation(fields: [citaId], references: [id], onDelete: Cascade)
+  kind String
+  audience String
+  appointmentAt DateTime
+  dueAt DateTime
+  status String @default("pending")
+  attempts Int @default(0)
+  claimedAt DateTime?
+  sentAt DateTime?
+  @@unique([citaId, kind, audience, appointmentAt])
+  @@index([status, dueAt])
+}
+
+model Review {
+  id Int @id @default(autoincrement())
+  citaId String @unique
+  cita Cita @relation(fields: [citaId], references: [id], onDelete: Cascade)
+  clienteId Int
+  cliente User @relation(fields: [clienteId], references: [id], onDelete: Restrict)
+  barberoId Int
+  barbero BarberProfile @relation(fields: [barberoId], references: [id], onDelete: Restrict)
+  puntuacion Int
+  comentario String
+  fecha_publicacion DateTime @default(dbgenerated("(CURRENT_TIMESTAMP AT TIME ZONE 'UTC'::text)"))
+  @@index([barberoId, fecha_publicacion])
+}
+
+model ClientAttendance {
+  citaId String @id
+  cita Cita @relation(fields: [citaId], references: [id], onDelete: Cascade)
+  clienteId Int
+  cliente User @relation(fields: [clienteId], references: [id], onDelete: Restrict)
+  asistio Boolean
+  fecha_confirmacion DateTime @default(dbgenerated("(CURRENT_TIMESTAMP AT TIME ZONE 'UTC'::text)"))
 }
 
 model CitaCambioEstado {

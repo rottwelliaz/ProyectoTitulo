@@ -1,0 +1,17 @@
+---
+import 'leaflet/dist/leaflet.css';
+import '../styles/geolocation.css';
+interface Props { id: string; label: string; locateLabel?: string; }
+const { id, label, locateLabel = 'Usar mi ubicación actual' } = Astro.props;
+---
+<div id={id} class="location-picker">
+  <p class="geo-label">{label}</p>
+  <p class="geo-hint" id={`${id}-hint`}>Haz clic en el mapa y arrastra el marcador para ajustar el punto. Con teclado, mueve el mapa con las flechas y pulsa Enter para seleccionar el centro.</p>
+  <div class="geo-actions">
+    <button type="button" data-geo-locate>{locateLabel}</button>
+    <button type="button" data-geo-clear>Quitar punto</button>
+  </div>
+  <div data-geo-map class="geo-map" aria-label={label} aria-describedby={`${id}-hint`}></div>
+  <p data-geo-status class="geo-status" role="status" aria-live="polite">Sin ubicación seleccionada. El mapa comienza en Concepción.</p>
+  <p data-geo-map-error class="geo-error" role="status" hidden></p>
+</div>

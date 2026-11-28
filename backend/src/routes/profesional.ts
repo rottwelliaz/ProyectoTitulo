@@ -1,6 +1,6 @@
 import { Router } from 'express';
 import { authenticate, authorizeRoles } from '../middleware/auth';
-import { updateProfessionalProfile, getProfessionalCalendar, getProfessionalStatistics, createProfessionalBlock, deleteProfessionalBlock } from '../controllers/profesional';
+import { updateProfessionalProfile, getProfessionalCalendar, getProfessionalStatistics, createProfessionalBlock, deleteProfessionalBlock, getProfessionalDayBlocking, changeProfessionalDayBlocking } from '../controllers/profesional';
 const router = Router();
 router.use((_, res, next) => { res.set('Cache-Control', 'no-store'); next(); });
 router.use(authenticate, authorizeRoles('barbero'));
@@ -8,5 +8,8 @@ router.put('/perfil', updateProfessionalProfile);
 router.get('/calendario', getProfessionalCalendar);
 router.get('/estadisticas', getProfessionalStatistics);
 router.post('/bloqueos', createProfessionalBlock);
+router.get('/bloqueos/jornada', getProfessionalDayBlocking);
+router.post('/bloqueos/jornada', changeProfessionalDayBlocking());
+router.delete('/bloqueos/jornada', changeProfessionalDayBlocking(true));
 router.delete('/bloqueos/:id', deleteProfessionalBlock);
 export default router;

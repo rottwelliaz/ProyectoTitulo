@@ -202,6 +202,38 @@ export default function BarberCalendar() {
   };
   const reloadWeek = async () => { if (await discardChanges()) await loadReservations(); };
 
+  const changeDayBlocking = async (date: string, unblock: boolean) => {
+    if (savingRef.current || !calendarReady || dirtyRef.current) return;
+    savingRef.current = true; setSavingWeek(true);
+    try {
+      const preview = await professionalApi(`/profesional/bloqueos/jornada?fecha=${date}`);
+      if (!(unblock ? preview.bloqueosJornada : preview.intervalosDisponibles)) {
+        setCopyFeedback(unblock ? 'No quedan bloqueos de jornada para retirar.' : 'Este día no tiene horarios futuros disponibles para bloquear.');
+        await loadReservations(); return;
+      }
+      const label = formatDay(date, { weekday: 'long', day: 'numeric', month: 'long' });
+      const warning = preview.reservasExistentes
+        ? `\nAdvertencia: ${preview.reservasExistentes === 1 ? 'existe 1 cita previamente registrada' : `existen ${preview.reservasExistentes} citas previamente registradas`}. Se conservarán sin modificar sus estados ni comprobantes y no se enviarán correos de cancelación.` : '';
+      const confirmed = await confirmAction(
+        (unblock ? 'Se restaurarán únicamente los horarios bloqueados mediante el bloqueo de jornada. Los bloqueos individuales y descansos se conservarán.'
+          : 'Los horarios disponibles de este día dejarán de estar disponibles para nuevas reservas.') + warning,
+        unblock ? 'Confirmar desbloqueo' : 'Confirmar bloqueo', !unblock,
+        { titleText: `¿Deseas ${unblock ? 'desbloquear' : 'bloquear'} toda la jornada del ${label}?` },
+      );
+      if (!confirmed) return;
+      const result = await professionalApi('/profesional/bloqueos/jornada', unblock ? 'DELETE' : 'POST', { fecha: date, revision: preview.revision });
+      await loadReservations();
+      const message = unblock ? 'Jornada desbloqueada. Se conservaron los bloqueos individuales y las citas.' : 'Jornada bloqueada. Las citas existentes se conservaron.';
+      setCopyFeedback(result.modificados ? message : 'La jornada ya estaba actualizada.');
+      void notifySuccess(message);
+      window.dispatchEvent(new Event('professional-calendar-updated'));
+      window.dispatchEvent(new Event('professional-blocks-updated'));
+    } catch (error) {
+      const message = error instanceof Error ? error.message : 'No se pudo actualizar la jornada.';
+      setCopyFeedback(message); void notifyError(message);
+    } finally { savingRef.current = false; setSavingWeek(false); }
+  };
+
   const reservationsAt = (date: string, time: number) => {
     const start = +buildSlotDate(date, time), end = +buildSlotDate(date, slotEndMinute(time, settings));
     return Object.values(reservedSlots).filter(slot => +new Date(slot.fecha_hora) < end && +(reservationEnd(slot) ?? new Date(8640000000000000)) > start);
@@ -534,12 +566,21 @@ export default function BarberCalendar() {
           {weekDays.map((date) => {
             const dateLabel = capitalize(formatDay(date, { weekday: 'long', day: 'numeric' }));
             const isToday = highlightToday && date === today;
+            const dayStartTime = +dayStart(date), dayEndTime = +dayStart(addDays(date, 1));
+            const hasDayBlocks = savedAgenda?.bloqueos.some(b => b.origen === `jornada:${date}` && +new Date(b.fin) > Date.now());
+            const hasAvailability = visibleIntervals.some(part => part.status === 'available' && part.end > Date.now() && part.start < dayEndTime && part.end > dayStartTime);
+            const dayAction = hasDayBlocks ? 'Desbloquear día' : 'Bloquear día';
 
             return (
               <div key={date} className={`calendar-day${isToday ? ' is-today' : ''}`}>
                 <div className="calendar-day-header">
                   <strong>{capitalize(formatDay(date, { weekday: 'long' }))}</strong>
                   <span>{formatDay(date, { day: 'numeric' })}</span>
+                  <button type="button" className="calendar-day-action"
+                    aria-label={`${dayAction}: ${formatDay(date, { weekday: 'long', day: 'numeric', month: 'long' })}`}
+                    title={dirty ? 'Guarda o descarta los cambios pendientes antes de gestionar la jornada.' : dayAction}
+                    disabled={savingWeek || !calendarReady || dirty || dayEndTime <= Date.now() || (!hasDayBlocks && !hasAvailability)}
+                    onClick={() => void changeDayBlocking(date, Boolean(hasDayBlocks))}>{dayAction}</button>
                 </div>
                 {slotTimes.map((slotTime) => {
                   const key = getSlotKey(date, slotTime);

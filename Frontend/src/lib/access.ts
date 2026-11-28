@@ -2,6 +2,7 @@ export const roles = ['cliente', 'barbero', 'admin'] as const;
 export type Role = typeof roles[number];
 
 export const privateRoutes: Record<string, readonly Role[]> = {
+  '/resena': ['cliente'],
   '/perfil': roles,
   '/mis-citas': ['cliente'],
   '/configuracion': roles,

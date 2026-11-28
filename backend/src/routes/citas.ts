@@ -1,4 +1,6 @@
 import { Router } from 'express';
+import { appointmentReview, myReviewedAppointments } from '../controllers/reviews';
+import { rateLimit } from '../middleware/security';
 import { authenticate, authorizeRoles } from '../middleware/auth';
 import {
   createCita,
@@ -21,6 +23,10 @@ const router = Router();
 
 router.use((_, res, next) => { res.set('Cache-Control', 'no-store'); next(); });
 router.use(authenticate);
+router.get('/cliente/resenas', authorizeRoles('cliente'), myReviewedAppointments);
+router.get('/:id/resena', authorizeRoles('cliente'), appointmentReview(false));
+router.post('/:id/asistencia', authorizeRoles('cliente'), rateLimit(30, 60 * 60_000, req => String((req as import('../middleware/auth').AuthRequest).user!.id)), appointmentReview(false, true));
+router.post('/:id/resena', authorizeRoles('cliente'), rateLimit(20, 60 * 60_000, req => String((req as import('../middleware/auth').AuthRequest).user!.id)), appointmentReview(true));
 
 // ── Fase 1: Barbero gestiona su agenda ──────────────────────────────────────
 router.post('/', authorizeRoles('barbero'), createCita);

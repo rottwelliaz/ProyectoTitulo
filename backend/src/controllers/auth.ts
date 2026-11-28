@@ -31,9 +31,9 @@ export const login = async (req: Request, res: Response) => {
     if (user.activo === false) return res.status(403).json({ message: 'La cuenta está deshabilitada' });
 
     const settings = jwtSettings();
-    const token = jwt.sign({ id: user.id, rol: user.rol }, settings.secret, { algorithm: 'HS256', expiresIn: settings.expiresIn });
+    const token = jwt.sign({ id: user.id, rol: user.rol, sessionVersion: user.sessionVersion ?? 0 }, settings.secret, { algorithm: 'HS256', expiresIn: settings.expiresIn });
 
-    const { password: _p, ...safe } = user;
+    const { password: _p, passwordResetHash: _rh, passwordResetExpiresAt: _re, sessionVersion: _sv, ...safe } = user;
 
     return res.json({ token, user: safe });
   } catch (error) {
