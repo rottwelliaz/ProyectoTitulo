@@ -39,6 +39,7 @@ test('no solicita ubicación al cargar; todos los radios, ordenamiento y filtros
   expect(await page.evaluate(() => (window as any).geoCalls)).toBe(0);
   await page.locator('#nearby-toggle').click();
   await expect(page.locator('#client-location-status')).toContainText('Ubicación detectada');
+  await expect(page.locator('#client-manual-location')).toBeHidden();
   await page.locator('#sort-filter').selectOption('distance-asc');
   for (const [radius, count] of [[1, 1], [3, 2], [5, 3], [10, 4], [20, 5]]) {
     await page.locator('#distance-filter').selectOption(String(radius));
@@ -69,6 +70,8 @@ for (const [mode, message] of [['denied', 'Permiso de ubicación denegado'], ['u
     await page.locator('#nearby-toggle').click();
     await expect(page.locator('#client-location-status')).toContainText(message);
     await expect(names(page)).toHaveCount(7);
+    await expect(page.locator('#client-manual-location')).toBeHidden();
+    await page.getByRole('button', { name: 'Elegir punto en mapa', exact: true }).click();
     const map = page.locator('#client-location [data-geo-map]');
     await expect(map).toHaveClass(/leaflet-container/);
     await expect(map.locator('.leaflet-control-attribution')).toContainText('OpenStreetMap');
@@ -97,6 +100,7 @@ for (const width of [390, 1366]) test(`mapa y filtros no desbordan la pantalla d
   await page.setViewportSize({ width, height: 900 });
   await catalog(page, 'denied');
   await page.locator('#nearby-toggle').click();
+  await page.locator('#client-map-toggle').click();
   await page.locator('#client-location [data-geo-map]').scrollIntoViewIfNeeded();
   await expect(page.locator('#client-location [data-geo-map]')).toHaveClass(/leaflet-container/);
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);

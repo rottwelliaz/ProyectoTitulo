@@ -1659,8 +1659,44 @@ html[data-theme='dark'] :is(.calendar-actions button, .service-form-actions butt
 .professional-publisher { margin-top: 1rem; }
 .professional-publisher summary, .professional-block-form summary { padding: .8rem 0; cursor: pointer; }
 .professional-publisher .barber-calendar { margin-top: .5rem; }
-.pro-services .pro-service-item { grid-template-columns: minmax(0, 1fr) auto auto; }
-.pro-services .professional-inline-actions { grid-column: 1 / -1; }
+.pro-services .pro-panel-header { align-items: center; flex-direction: row; flex-wrap: wrap; gap: .85rem 1rem; }
+.pro-services .pro-panel-header > div { flex: 1 1 220px; min-width: 0; }
+.pro-services .service-panel-description { color: var(--pro-muted); font-size: .9rem; line-height: 1.5; margin: .35rem 0 0; }
+.pro-services #open-service-modal { border: 1px solid var(--pro-line); border-radius: 8px; color: var(--pro-text); flex-shrink: 0; font: inherit; font-size: .9rem; min-height: 44px; padding: .65rem .85rem; }
+.pro-services .pro-service-list { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1rem; }
+.pro-services .pro-service-item {
+  align-items: stretch;
+  background: var(--pro-panel-soft);
+  border: 1px solid var(--pro-line);
+  border-radius: 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+  min-width: 0;
+  padding: 1rem;
+}
+.pro-services .service-card-heading { align-items: flex-start; display: flex; gap: .75rem; justify-content: space-between; }
+.pro-services .service-card-information { min-width: 0; overflow-wrap: anywhere; }
+.pro-services .service-card-heading > h3 { flex: 1; min-width: 0; }
+.pro-services .service-card-information h3 { color: var(--pro-text); font-size: 1.05rem; font-weight: 750; line-height: 1.4; margin: 0; }
+.pro-services .service-description { color: var(--pro-muted); font-size: .9rem; line-height: 1.55; margin: .4rem 0 0; white-space: pre-line; }
+.pro-services .service-status { align-self: flex-start; background: var(--pro-panel); border: 1px solid var(--pro-line); border-radius: 999px; color: var(--pro-muted); flex-shrink: 0; font-size: .8rem; font-weight: 700; line-height: 1.4; padding: 4px 9px; }
+.pro-services .service-status.is-active { background: rgba(37, 212, 93, .1); border-color: rgba(37, 212, 93, .45); color: var(--pro-green); }
+.pro-services .service-card-price { border-top: 1px solid var(--pro-line); display: grid; gap: .25rem; margin-top: auto; padding-top: .9rem; }
+.pro-services .service-card-price > span { color: var(--pro-muted); font-size: .875rem; }
+.pro-services .service-card-price > b { color: var(--pro-text); font-size: 1.3rem; line-height: 1.35; overflow-wrap: anywhere; }
+.pro-services .professional-inline-actions { align-items: stretch; display: grid; gap: .5rem; grid-template-columns: 1fr 1.25fr 1fr; margin: 0; }
+.pro-services .professional-inline-actions button { font-size: .875rem; line-height: 1.4; min-height: 44px; min-width: 0; padding: .6rem .5rem; }
+.pro-services .professional-inline-actions .service-edit-button { background: #1261d8; border-color: #4aa3ff; color: #fff; font-weight: 750; }
+.pro-services .professional-inline-actions .service-remove-button { border-color: var(--pro-red); color: #ffaaaa; }
+.pro-services .professional-inline-actions button:disabled { cursor: not-allowed; }
+.pro-services :is(#open-service-modal, .professional-inline-actions button):focus-visible { outline: 3px solid var(--theme-focus, var(--pro-yellow)); outline-offset: 3px; }
+.pro-services .service-list-empty { color: var(--pro-muted); grid-column: 1 / -1; line-height: 1.5; margin: 0; padding: .8rem 0; }
+html[data-theme='light'] .pro-services .service-status.is-active { background: #dcfce7; border-color: #16803a; color: #166534; }
+html[data-theme='light'] .pro-services .service-remove-button { color: #b91c1c; }
+html[data-theme='dark'] .pro-services .service-status.is-active { color: #86efac; }
+@media (max-width: 760px) { .pro-services .pro-service-list { grid-template-columns: minmax(0, 1fr); } }
+@media (max-width: 400px) { .pro-services .professional-inline-actions { grid-template-columns: repeat(2, minmax(0, 1fr)); } .pro-services .service-edit-button { grid-column: 1 / -1; } }
 .pro-service-item strong, .pro-service-item small { overflow-wrap: anywhere; white-space: normal; }
 .professional-editor, .pro-services { min-width: 0; }
 html[data-theme='dark'] .professional-agenda, html[data-theme='dark'] .professional-statistics, html[data-theme='dark'] .professional-editor { --pro-panel-soft: #181d25; }

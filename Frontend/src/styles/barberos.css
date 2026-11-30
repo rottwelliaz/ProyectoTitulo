@@ -227,9 +227,17 @@
   border-radius: 8px;
   display: grid;
   gap: 1rem;
-  grid-template-columns: minmax(260px, 1fr) minmax(190px, 260px) auto;
+  grid-template-columns: minmax(0, 1fr);
   margin-bottom: 1.15rem;
   padding: 1rem;
+}
+
+.barbers-search-row {
+  align-items: stretch;
+  display: grid;
+  gap: 12px;
+  grid-template-columns: minmax(0, 1fr) minmax(260px, 340px);
+  min-width: 0;
 }
 
 .barbers-search-field,
@@ -272,6 +280,7 @@
   color: rgba(255, 255, 255, 0.92);
   cursor: pointer;
   font: inherit;
+  font-size: .875rem;
   font-weight: 750;
   grid-column: 1;
   min-width: 0;
@@ -320,7 +329,7 @@
   border-radius: 8px;
   cursor: pointer;
   gap: 0.45rem;
-  min-height: 34px;
+  min-height: 44px;
   padding: 0 0.78rem;
 }
 
@@ -340,6 +349,63 @@
   grid-template-columns: 1fr;
 }
 
+.barbers-card-grid.is-grouped { display: block; }
+.barbers-group { min-width: 0; }
+.barbers-group + .barbers-group {
+  border-top: 1px solid var(--geo-border);
+  margin-top: 1.5rem;
+  padding-top: 1.5rem;
+}
+.barbers-group-heading {
+  align-items: center;
+  display: flex;
+  flex-wrap: wrap;
+  gap: .5rem 1rem;
+  justify-content: space-between;
+  margin-bottom: 1rem;
+}
+.barbers-group-heading h2 { color: var(--geo-text); font-size: 1.05rem; font-weight: 750; line-height: 1.5; margin: 0; }
+.barbers-group-heading > span {
+  background: var(--geo-input);
+  border: 1px solid var(--geo-border);
+  border-radius: 999px;
+  color: var(--geo-muted);
+  font-size: .8rem;
+  padding: 3px 9px;
+}
+
+.barbers-card-grid:not(.is-list) .barber-profile-card {
+  display: flex;
+  flex-direction: column;
+}
+
+/* Sparse profiles keep their natural height instead of borrowing empty space
+   from a complete profile. Complete cards still align their actions per row. */
+.barbers-card-grid:not(.is-list) .barber-profile-card.is-configuring {
+  align-self: start;
+}
+
+.barbers-card-grid:not(.is-list) .barber-profile-body {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+}
+
+.barbers-card-grid:not(.is-list) .barber-profile-info {
+  flex: 1;
+}
+
+.barbers-card-grid:not(.is-list) .barber-card-actions {
+  margin-top: auto;
+  padding-top: .95rem;
+}
+
+.barber-card-actions > a {
+  min-height: 44px;
+  padding: 8px;
+  text-align: center;
+}
+
 .barber-profile-card {
   background: rgba(2, 18, 38, 0.78);
   border: 1px solid rgba(53, 113, 178, 0.55);
@@ -349,8 +415,11 @@
 }
 
 .barbers-card-grid.is-list .barber-profile-card {
+  align-items: start;
   display: grid;
-  grid-template-columns: minmax(220px, 320px) 1fr;
+  gap: 16px;
+  grid-template-columns: 160px minmax(0, 1fr);
+  padding: 16px;
 }
 
 .barber-profile-photo {
@@ -360,16 +429,57 @@
   background-position: center top;
   background-size: cover;
   height: 122px;
+  flex: 0 0 auto;
   position: relative;
 }
 
-.barbers-card-grid.is-list .barber-profile-photo {
+.barber-profile-photo.is-profile-image,
+.barber-profile-photo.is-placeholder {
+  background-color: var(--geo-input);
+  background-image: none;
+}
+
+.barber-profile-photo.is-placeholder > img {
+  height: min(96px, calc(100% - 56px));
+  left: 50%;
+  padding: 0;
+  position: absolute;
+  top: calc(50% + 16px);
+  transform: translate(-50%, -50%);
+  width: min(96px, calc(100% - 24px));
+}
+
+.barber-profile-photo > img {
+  display: block;
   height: 100%;
-  min-height: 196px;
+  object-fit: contain;
+  padding: 44px 12px 12px;
+  width: 100%;
+}
+
+.barbers-card-grid.is-list .barber-profile-photo {
+  border-radius: 6px;
+  height: 160px;
+  min-height: 0;
+}
+
+.barbers-card-grid.is-list .barber-profile-body {
+  padding: 0;
+}
+
+.barbers-card-grid.is-list .barber-card-actions {
+  display: flex;
+  flex-wrap: wrap;
+}
+
+.barbers-card-grid.is-list .barber-card-actions > a {
+  min-height: 44px;
+  padding: 8px 14px;
+  width: auto;
 }
 
 .availability {
-  background: rgba(21, 127, 45, 0.86);
+  background: #166534;
   border: 1px solid #2ee35c;
   border-radius: 999px;
   color: #ffffff;
@@ -379,15 +489,20 @@
   position: absolute;
   right: 0.85rem;
   top: 0.85rem;
+  line-height: 1.35;
+  max-width: calc(100% - 1rem);
+  text-align: center;
 }
 
-.availability.busy {
-  background: rgba(46, 34, 0, 0.82);
-  border-color: #ffd226;
-  color: #ffd226;
+.availability.is-configuring {
+  background: var(--geo-input);
+  border-color: var(--geo-border);
+  color: var(--geo-muted);
 }
 
 .barber-profile-body {
+  min-width: 0;
+  overflow-wrap: anywhere;
   padding: 0.95rem;
 }
 
@@ -395,7 +510,7 @@
   align-items: center;
   display: grid;
   gap: 0.35rem;
-  grid-template-columns: auto auto 1fr;
+  grid-template-columns: minmax(0, 1fr) auto auto;
   margin-bottom: 0.65rem;
 }
 
@@ -449,8 +564,9 @@
   font-size: 0.91rem;
 }
 
-.barber-meta svg {
-  color: rgba(255, 255, 255, 0.72);
+.barber-meta svg,
+.barber-distance svg {
+  color: currentColor;
   flex: 0 0 auto;
   fill: none;
   height: 16px;
@@ -702,10 +818,6 @@ html[data-theme='dark'] .barbers-pagination button:disabled {
   .barbers-card-grid.is-list {
     grid-template-columns: 1fr;
   }
-
-  .barbers-filters {
-    grid-template-columns: 1fr minmax(190px, 260px) auto;
-  }
 }
 
 @media (max-width: 720px) {
@@ -715,18 +827,41 @@ html[data-theme='dark'] .barbers-pagination button:disabled {
   }
 
   .barbers-header,
-  .barbers-filters,
+  .barbers-search-row,
   .barbers-card-grid {
     grid-template-columns: 1fr;
   }
 
   .barbers-card-grid.is-list .barber-profile-card {
-    grid-template-columns: 1fr;
+    gap: 12px;
+    grid-template-columns: 80px minmax(0, 1fr);
+    padding: 12px;
   }
 
   .barbers-card-grid.is-list .barber-profile-photo {
-    height: 122px;
-    min-height: 122px;
+    height: 80px;
+  }
+
+  .barbers-card-grid.is-list .barber-profile-photo > img {
+    padding: 4px 4px 36px;
+  }
+
+  .barbers-card-grid.is-list .barber-profile-photo.is-placeholder > img {
+    height: 100%;
+    position: static;
+    transform: none;
+    width: 100%;
+  }
+
+  .barbers-card-grid.is-list .availability {
+    bottom: 0;
+    font-size: 10px;
+    left: 0;
+    max-width: 100%;
+    padding: 3px 1px;
+    right: 0;
+    text-align: center;
+    top: auto;
   }
 
   .barbers-brand img {
@@ -795,4 +930,5 @@ html[data-theme='dark'] .barbers-pagination button:disabled {
   .barber-card-actions {
     grid-template-columns: 1fr;
   }
+
 }

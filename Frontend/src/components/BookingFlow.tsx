@@ -5,6 +5,7 @@ import { type ChangeEvent, useEffect, useMemo, useRef, useState } from 'react';
 import { businessDate, formatInstant, startOfWeek } from '../lib/businessTime';
 import { safePhotoUrl, photoBackground } from '../lib/profilePhoto';
 import BookingCalendar, { type BookingCalendarCell, type BookingCalendarData } from './calendar/BookingCalendar';
+import BookingProgress from './BookingProgress';
 
 interface Service {
   id: string;
@@ -35,6 +36,12 @@ interface AppointmentSlot {
   slotId?: string;
   fecha_hora: string;
   disponibleHasta: string;
+}
+
+interface BarberRating {
+  barberoId: number;
+  promedio: number;
+  total: number;
 }
 
 interface PaymentDetails {
@@ -70,6 +77,7 @@ export default function BookingFlow() {
   const [token, setToken] = useState<string | null>(null);
   const [authChecked, setAuthChecked] = useState(false);
   const [barbers, setBarbers] = useState<Barber[]>([]);
+  const [barberRatings, setBarberRatings] = useState<BarberRating[]>([]);
   const [barberSearch, setBarberSearch] = useState('');
   const [barberPage, setBarberPage] = useState(1);
   const [changingBarber, setChangingBarber] = useState(false);
@@ -126,6 +134,8 @@ export default function BookingFlow() {
     paymentDetails?.servicioId === selectedServiceId && paymentDetails?.barberoId === selectedBarberId;
   const canConfirm = Boolean(token && selectedBarber && selectedService && selectedSlot && isFutureSlot(selectedSlot) &&
     !booking && !loadingSlots && !loadingPayment && !transfersUnavailable && (!requiresProof || (hasBankingData && proofData)));
+  const hasCurrentSlot = Boolean(selectedSlot && isFutureSlot(selectedSlot) && !loadingSlots && !calendarError);
+  const progressStep = showBarberPicker ? 0 : !selectedService ? 1 : !hasCurrentSlot ? 2 : 3;
 
   useEffect(() => { selectionRef.current = selectedSlotId; }, [selectedSlotId]);
   useEffect(() => { selectedIntervalRef.current = selectedSlot; }, [selectedSlot]);
@@ -196,6 +206,15 @@ export default function BookingFlow() {
           : null;
 
         setBarbers(availableBarbers);
+        // Ratings decorate the eligible endpoint's results; they never add or
+        // remove professionals, and a failure must not interrupt booking.
+        void fetch(`${API_URL}/usuarios/barberos/calificaciones`)
+          .then(response => response.ok ? response.json() : [])
+          .then((items: unknown) => {
+            if (Array.isArray(items)) setBarberRatings(items.filter(item => item &&
+              Number.isSafeInteger(item.barberoId) && Number.isFinite(item.promedio) && item.total > 0));
+          })
+          .catch(() => undefined);
         if (requestedBarberId && requestedBarber) {
           setSelectedBarberId(requestedBarberId);
         } else {
@@ -477,21 +496,29 @@ export default function BookingFlow() {
 
   return (
     <main className="booking-root booking-compact">
-      <header className="booking-header">
-        <div>
-          <h1>Reservar hora</h1>
-          <p>Elige servicio y horario en cualquier orden y confirma tu reserva.</p>
-        </div>
-        <a className="booking-catalog-link" href="/barberos">Ver catálogo de barberos</a>
-      </header>
+      <section className="booking-intro" aria-label="Reserva rápida">
+        <header className="booking-header">
+          <div>
+            <h1>Reservar hora</h1>
+            <p>Agenda tu próxima atención en unos pocos pasos.</p>
+          </div>
+          <a className="booking-catalog-link" href="/barberos">Ver catálogo de barberos</a>
+        </header>
+        <BookingProgress current={progressStep} steps={[
+          { id: 'profesional', label: 'Barbero', complete: Boolean(selectedBarber), available: true },
+          { id: 'servicios', label: 'Servicio', complete: Boolean(selectedService), available: Boolean(selectedBarber) },
+          { id: 'horarios', label: 'Horario', complete: hasCurrentSlot, available: Boolean(selectedBarber) },
+          { id: 'confirmacion', label: 'Confirmar', complete: false, available: Boolean(selectedBarber) },
+        ]} />
+      </section>
 
       <div className={`booking-options${showBarberPicker ? ' is-picking-barber' : ' is-barber-summary'}`}>
-        <section className="booking-panel">
+        <section className="booking-panel" id="profesional">
           <div className="booking-section-title">
             <span>01</span>
             <div>
-              <h2>{showBarberPicker ? 'Selecciona un barbero' : 'Barbero seleccionado'}</h2>
-              {showBarberPicker && <p>Busca por nombre, barbería o dirección.</p>}
+              <h2 id="booking-barber-heading">{showBarberPicker ? 'Selecciona tu barbero' : 'Barbero seleccionado'}</h2>
+              {showBarberPicker && <p>Elige un profesional para consultar sus servicios y horarios.</p>}
             </div>
             {selectedBarber && <button type="button" className="booking-change-barber" disabled={booking}
               aria-expanded={changingBarber} aria-controls="booking-barber-picker"
@@ -507,35 +534,62 @@ export default function BookingFlow() {
           {loadingBarbers ? (
             <p className="booking-empty">Cargando barberos...</p>
           ) : barbers.length === 0 ? (
-            <p className="booking-empty">No hay barberos disponibles para reservar.</p>
+            <p className="booking-empty" role="status">Actualmente no hay profesionales disponibles para reservar.</p>
           ) : (
             <>
             {showBarberPicker && <label className="booking-barber-search">
               Buscar barbero o barbería
               <input type="search" value={barberSearch} placeholder="Nombre, barbería o dirección" onChange={event => { setBarberSearch(event.target.value); setBarberPage(1); }} />
             </label>}
-            {visibleBarbers.length === 0 && <p className="booking-empty" role="status">No hay barberos que coincidan con tu búsqueda.</p>}
-            <div id="booking-barber-picker" className="booking-barbers booking-barbers-compact">
-              {displayedBarbers.map((barber) => (
-                <button
-                  key={barber.id}
-                  type="button"
-                  className={`booking-barber-card${selectedBarberId === barber.id ? ' is-selected' : ''}`}
-                  aria-pressed={selectedBarberId === barber.id}
-                  disabled={booking}
-                  onClick={() => { chooseBarber(barber); setChangingBarber(false); }}
-                >
-                  <span
-                    className={`booking-avatar${safePhotoUrl(barber.foto_perfil) ? ' has-photo' : ''}`}
-                    style={{ backgroundImage: photoBackground(barber.foto_perfil) }}
+            {visibleBarbers.length === 0 && <p className="booking-empty" role="status">No encontramos profesionales con ese nombre.</p>}
+            <div id="booking-barber-picker" className="booking-barbers booking-barbers-compact" role="radiogroup" aria-labelledby="booking-barber-heading"
+              onKeyDown={event => {
+                if (!['ArrowRight', 'ArrowDown', 'ArrowLeft', 'ArrowUp', 'Home', 'End'].includes(event.key)) return;
+                const options = Array.from(event.currentTarget.querySelectorAll<HTMLButtonElement>('[role="radio"]:not(:disabled)'));
+                if (!options.length) return;
+                event.preventDefault();
+                const index = options.indexOf(document.activeElement as HTMLButtonElement);
+                const next = event.key === 'Home' ? 0 : event.key === 'End' ? options.length - 1
+                  : (index + (['ArrowRight', 'ArrowDown'].includes(event.key) ? 1 : -1) + options.length) % options.length;
+                options[next].focus();
+                options[next].click();
+              }}>
+              {displayedBarbers.map((barber, index) => {
+                const selected = selectedBarberId === barber.id;
+                const prices = barber.servicios.map(service => service.precio).filter(price => typeof price === 'number' && Number.isFinite(price) && price >= 0);
+                const rating = barberRatings.find(item => item.barberoId === barber.id && item.total > 0 && Number.isFinite(item.promedio));
+                return (
+                  <button
+                    key={barber.id}
+                    type="button"
+                    className={`booking-barber-card${selectedBarberId === barber.id ? ' is-selected' : ''}`}
+                    role="radio"
+                    aria-checked={selected}
+                    aria-label={`${barber.usuario.nombre}, ${barber.lugarTrabajo?.nombre_barberia || 'Barbería'}`}
+                    aria-describedby={`booking-barber-detail-${barber.id}${rating ? ` booking-barber-rating-${barber.id}` : ''}`}
+                    tabIndex={selected || (!displayedBarbers.some(item => item.id === selectedBarberId) && index === 0) ? 0 : -1}
+                    disabled={booking}
+                    onClick={() => { chooseBarber(barber); setChangingBarber(false); }}
                   >
-                    {!safePhotoUrl(barber.foto_perfil) && initials(barber.usuario.nombre)}
-                  </span>
-                  <strong>{barber.usuario.nombre}</strong>
-                  <small>{barber.lugarTrabajo?.nombre_barberia || 'Barbería'}</small>
-                  <em>{barber.lugarTrabajo?.direccion || 'Dirección no informada'}</em>
-                </button>
-              ))}
+                    <span
+                      className={`booking-avatar${safePhotoUrl(barber.foto_perfil) ? ' has-photo' : ''}`}
+                      style={{ backgroundImage: photoBackground(barber.foto_perfil) }}
+                    >
+                      {!safePhotoUrl(barber.foto_perfil) && initials(barber.usuario.nombre)}
+                    </span>
+                    <span className="booking-barber-info">
+                      <strong title={barber.usuario.nombre}>{barber.usuario.nombre}</strong>
+                      <small title={barber.lugarTrabajo?.nombre_barberia || 'Barbería'}>{barber.lugarTrabajo?.nombre_barberia || 'Barbería'}</small>
+                      {rating && <span className="booking-barber-rating" id={`booking-barber-rating-${barber.id}`}>★ {rating.promedio.toLocaleString('es-CL', { maximumFractionDigits: 1 })} <span>({rating.total} {rating.total === 1 ? 'evaluación' : 'evaluaciones'})</span></span>}
+                    </span>
+                    <span className="booking-barber-indicator" aria-hidden="true">{selected ? '✓' : ''}</span>
+                    <span className="booking-barber-footer" id={`booking-barber-detail-${barber.id}`}>
+                      <span>{selected ? 'Seleccionado' : 'Seleccionar'}</span>
+                      {prices.length > 0 && <em>Desde {money(Math.min(...prices))}</em>}
+                    </span>
+                  </button>
+                );
+              })}
             </div>
             {showBarberPicker && barberPageCount > 1 && <nav className="booking-barber-pagination" aria-label="Páginas de barberos">
               <button type="button" aria-label="Página anterior de barberos" disabled={currentBarberPage === 1 || booking}

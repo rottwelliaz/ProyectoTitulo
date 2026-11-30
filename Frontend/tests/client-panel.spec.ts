@@ -23,6 +23,9 @@ async function fixture(page: Page, theme = 'original', role = 'cliente') {
     if (/^\/usuarios\/barberos\/\d+\/perfil$/.test(path)) {
       return route.fulfill({ json: professionals.find(barber => barber.id === Number(path.split('/')[3])) });
     }
+    if (/^\/usuarios\/barberos\/\d+\/resenas$/.test(path)) {
+      return route.fulfill({ json: { total: 0, totalComentarios: 0, promedio: null, page: 1, items: [] } });
+    }
     if (path === '/citas/barberos') return route.fulfill({ json: professionals });
     if (path.startsWith('/citas/disponibilidad/')) {
       const id = Number(path.split('/').pop());
@@ -129,7 +132,8 @@ test('Ver barberos conserva el catálogo completo, fotografías, datos y navegac
   await expect(card).toContainText('Dirección de prueba 123');
   expect((await card.boundingBox())!.width).toBeGreaterThanOrEqual(280);
   expect((await card.locator('.barber-profile-photo').boundingBox())!.height).toBeGreaterThanOrEqual(180);
-  expect(await card.locator('.barber-profile-photo').evaluate(el => getComputedStyle(el).backgroundImage.includes('data:image/png'))).toBe(true);
+  await expect(card.locator('.barber-profile-photo img')).toHaveAttribute('src', photo);
+  await expect(card.locator('.barber-profile-photo img')).toHaveCSS('object-fit', 'contain');
   await expect(card.getByRole('link', { name: 'Ver perfil', exact: true })).toBeVisible();
   await card.getByRole('link', { name: 'Reservar hora', exact: true }).click();
   await expectPanel(page, 'Reservar hora');
@@ -151,7 +155,7 @@ test('reserva directa permite buscar, elegir explícitamente y conservar el barb
   await expect(page.locator('.booking-barber-card.is-selected')).toHaveCount(0);
   expect(state.availabilityRequests).toEqual([]);
   await page.getByLabel('Buscar barbero o barbería').fill('inexistente');
-  await expect(page.getByRole('status')).toContainText('No hay barberos que coincidan');
+  await expect(page.getByRole('status')).toContainText('No encontramos profesionales con ese nombre.');
   await page.getByLabel('Buscar barbero o barbería').fill('profesional 20');
   await expect(page.locator('.booking-barber-card')).toHaveCount(1);
   await page.locator('.booking-barber-card').click();

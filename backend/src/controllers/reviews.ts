@@ -6,7 +6,8 @@ import { ScheduleError, scheduleFailure } from '../services/schedule';
 
 export const reviewValidation = Joi.object({
   puntuacion: Joi.number().integer().min(1).max(5).strict().required(),
-  comentario: Joi.string().trim().min(10).max(500).pattern(/^[^\u0000-\u0008\u000b\u000c\u000e-\u001f]*$/).required(),
+  comentario: Joi.string().trim().max(500).pattern(/^[^\u0000-\u0008\u000b\u000c\u000e-\u001f]*$/).allow('').default(''),
+  publicarComentario: Joi.boolean().strict().default(false),
 }).required().unknown(false);
 interface OwnedAppointment { id: string; clienteId: number; barberoId: number; estado: string; fecha_hora: Date; duracionReservada: number | null; profesional: string; servicio: string | null; profesionalUsuarioId: number }
 export function assertReviewOwner(cita: OwnedAppointment | undefined, user: { id: number; rol: string }, now = new Date()) {
@@ -29,7 +30,7 @@ const attendanceValidation = Joi.object({ asistio: Joi.boolean().strict().requir
 export const appointmentReview = (publish: boolean, confirmAttendance = false) => async (req: AuthRequest, res: Response) => {
   if (req.params.id.length > 100) return res.status(400).json({ message: 'Cita inválida' });
   const validation = confirmAttendance ? attendanceValidation.validate(req.body) : publish ? reviewValidation.validate(req.body) : null;
-  if (validation?.error) return res.status(400).json({ message: confirmAttendance ? 'Responde si se realizó tu atención con sí o no.' : 'Selecciona de 1 a 5 estrellas y escribe un comentario de 10 a 500 caracteres, sin campos adicionales.' });
+  if (validation?.error) return res.status(400).json({ message: confirmAttendance ? 'Responde si se realizó tu atención con sí o no.' : 'Selecciona de 1 a 5 estrellas. El comentario es opcional, de hasta 500 caracteres, y la autorización de publicación debe ser verdadera o falsa, sin campos adicionales.' });
   try {
     const result = await prisma.$transaction(async tx => {
       const citas = await tx.$queryRaw<OwnedAppointment[]>`SELECT c."id", c."clienteId", c."barberoId", c."estado",c."fecha_hora",c."duracionReservada",p."usuarioId" AS "profesionalUsuarioId",u."nombre" AS "profesional",COALESCE(c."nombreServicioReservado",s."nombre_servicio") AS "servicio"
@@ -43,13 +44,13 @@ export const appointmentReview = (publish: boolean, confirmAttendance = false) =
         if (!attendance.length) await tx.$executeRaw`INSERT INTO "ClientAttendance" ("citaId","clienteId","asistio") VALUES (${cita.id},${req.user!.id},${validation!.value.asistio})`;
         return { asistio: validation!.value.asistio, message: validation!.value.asistio ? 'Gracias por confirmar. Ahora puedes dejar tu reseña.' : 'Gracias por avisarnos. No se publicará ninguna reseña ni se cambiará el estado de la cita.' };
       }
-      const existing = await tx.$queryRaw<{ id: number; puntuacion: number; comentario: string }[]>`SELECT "id","puntuacion","comentario" FROM "Review" WHERE "citaId"=${cita.id}`;
+      const existing = await tx.$queryRaw<{ id: number; puntuacion: number; comentario: string; publicarComentario: boolean }[]>`SELECT "id","puntuacion","comentario","publicarComentario" FROM "Review" WHERE "citaId"=${cita.id}`;
       if (!publish) return { id: cita.id, profesional: cita.profesional, servicio: cita.servicio, fecha_hora: cita.fecha_hora, estado: cita.estado, asistio: attendance[0]?.asistio ?? null, resena: existing[0] ?? null };
       if (existing.length) throw new ScheduleError(409, 'Ya enviaste una reseña para esta cita');
       if (attendance[0]?.asistio !== true) throw new ScheduleError(409, 'Primero confirma que se realizó tu atención');
-      const { puntuacion, comentario } = validation!.value;
-      await tx.$executeRaw`INSERT INTO "Review" ("citaId","clienteId","barberoId","puntuacion","comentario") VALUES (${cita.id},${req.user!.id},${cita.barberoId},${puntuacion},${comentario})`;
-      return { message: '¡Gracias! Tu reseña fue publicada correctamente.' };
+      const { puntuacion, comentario, publicarComentario } = validation!.value;
+      await tx.$executeRaw`INSERT INTO "Review" ("citaId","clienteId","barberoId","puntuacion","comentario","publicarComentario") VALUES (${cita.id},${req.user!.id},${cita.barberoId},${puntuacion},${comentario},${publicarComentario && comentario.length > 0})`;
+      return { message: '¡Gracias! Tu evaluación fue registrada correctamente.' };
     });
     return res.status(publish ? 201 : 200).json(result);
   } catch (error) { return failure(res, error); }
@@ -61,8 +62,8 @@ export const publicReviews = async (req: Request, res: Response) => {
     const profile = await prisma.barberProfile.findFirst({ where: { id, usuario: { rol: 'barbero', aprobado: true, activo: true } }, select: { id: true } });
     if (!profile) return res.status(404).json({ message: 'Perfil no disponible' });
     const result = await prisma.$transaction(async tx => {
-      const [summary] = await tx.$queryRaw<{ total: number; promedio: number | null }[]>`SELECT count(*)::int AS total,avg("puntuacion")::float8 AS promedio FROM "Review" WHERE "barberoId"=${id}`;
-      const items = await tx.$queryRaw`SELECT r."id",r."puntuacion",r."comentario",r."fecha_publicacion",split_part(trim(u."nombre"),' ',1) AS autor FROM "Review" r JOIN "User" u ON u."id"=r."clienteId" WHERE r."barberoId"=${id} ORDER BY r."fecha_publicacion" DESC,r."id" DESC LIMIT 10 OFFSET ${(page-1)*10}`;
+      const [summary] = await tx.$queryRaw<{ total: number; promedio: number | null; totalComentarios: number }[]>`SELECT count(*)::int AS total,avg("puntuacion")::float8 AS promedio,count(*) FILTER (WHERE "publicarComentario" AND trim("comentario")<>'')::int AS "totalComentarios" FROM "Review" WHERE "barberoId"=${id}`;
+      const items = await tx.$queryRaw`SELECT r."id",r."puntuacion",r."comentario",r."fecha_publicacion",split_part(trim(u."nombre"),' ',1) AS autor FROM "Review" r JOIN "User" u ON u."id"=r."clienteId" WHERE r."barberoId"=${id} AND r."publicarComentario"=true AND trim(r."comentario")<>'' ORDER BY r."fecha_publicacion" DESC,r."id" DESC LIMIT 10 OFFSET ${(page-1)*10}`;
       return { ...summary, page, items };
     });
     return res.json(result);

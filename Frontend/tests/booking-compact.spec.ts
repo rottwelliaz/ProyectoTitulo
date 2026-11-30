@@ -55,8 +55,8 @@ for (const theme of ['original', 'light', 'dark']) {
       await expect(page.getByRole('button', { name: 'Confirmar reserva', exact: true })).toHaveCount(0);
       const bounds = await page.locator('.booking-barbers').evaluate(list => ({
         overflow: list.scrollHeight > list.clientHeight + 1,
-        cards: [...list.querySelectorAll('button')].map(card => card.getBoundingClientRect().height),
-        columns: [...list.querySelectorAll('button')].filter(card => Math.abs(card.getBoundingClientRect().y - list.querySelector('button')!.getBoundingClientRect().y) < 1).length,
+        cards: [...list.querySelectorAll('[role="radio"]')].map(card => card.getBoundingClientRect().height),
+        columns: [...list.querySelectorAll('[role="radio"]')].filter(card => Math.abs(card.getBoundingClientRect().y - list.querySelector('[role="radio"]')!.getBoundingClientRect().y) < 1).length,
       }));
       expect(bounds.overflow).toBe(false);
       expect(bounds.columns).toBe(width >= 1366 ? 3 : width >= 768 ? 2 : 1);
@@ -151,7 +151,7 @@ test('paginación y teclado permiten elegir al último barbero y servicio sin re
   const barber = page.locator('.booking-barber-card').last();
   await barber.focus();
   await page.keyboard.press('Enter');
-  await expect(barber).toHaveAttribute('aria-pressed', 'true');
+  await expect(barber).toHaveAttribute('aria-checked', 'true');
   const service = page.locator('.booking-service-card').last();
   await service.focus();
   await page.keyboard.press('Enter');

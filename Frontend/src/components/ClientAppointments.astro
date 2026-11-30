@@ -90,10 +90,10 @@
               <small>${hasProof ? 'Comprobante adjuntado' : 'Reserva sin comprobante'}</small>
             </div>
             <div class="client-appointment-actions">
-              ${reviewed.has(appointment.id) ? '<span>Reseña enviada</span>' : ['confirmada','finalizada'].includes(status) && end && end <= new Date() ? `<a href="/resena?cita=${encodeURIComponent(appointment.id)}">${reviewsLoaded ? 'Confirmar atención' : 'Consultar reseña'}</a>` : ''}
               <span class="client-appointment-status is-${escapeHtml(status)}">
                 ${escapeHtml(statusLabels[status] || status)}
               </span>
+              ${reviewed.has(appointment.id) ? '<span class="client-appointment-reviewed"><span aria-hidden="true">✓</span> <span>Reseña enviada</span></span>' : ['confirmada','finalizada'].includes(status) && end && end <= new Date() ? `<a class="client-appointment-review" href="/resena?cita=${encodeURIComponent(appointment.id)}">${reviewsLoaded ? 'Confirmar atención' : 'Consultar reseña'}</a>` : ''}
               ${canCancel ? `
                 <button
                   class="client-appointment-cancel"

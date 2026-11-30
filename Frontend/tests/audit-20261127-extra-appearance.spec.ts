@@ -12,7 +12,7 @@ test('theme coverage review page and geolocation panels',async({browser},info)=>
     const review=await page.locator('.review-panel').evaluate(el=>({background:getComputedStyle(el).backgroundColor,color:getComputedStyle(el).color}));
     await page.screenshot({path:info.outputPath(`review-${theme}.png`),fullPage:true});
     await page.addInitScript(()=>Object.defineProperty(navigator,'geolocation',{value:{getCurrentPosition(_s,e){e({code:1});}},configurable:true}));
-    await page.goto('/barberos');await page.locator('#nearby-toggle').click();await expect(page.locator('#client-manual-location')).toHaveAttribute('open','');await page.locator('#client-location [data-geo-map]').scrollIntoViewIfNeeded();await expect(page.locator('#client-location [data-geo-map]')).toHaveClass(/leaflet-container/);
+    await page.goto('/barberos');await page.locator('#nearby-toggle').click();await page.locator('#client-map-toggle').click();await expect(page.locator('#client-manual-location')).toBeVisible();await page.locator('#client-location [data-geo-map]').scrollIntoViewIfNeeded();await expect(page.locator('#client-location [data-geo-map]')).toHaveClass(/leaflet-container/);
     const location=await page.locator('.location-picker').evaluate(el=>({background:getComputedStyle(el).backgroundColor,color:getComputedStyle(el).color}));
     await page.screenshot({path:info.outputPath(`location-${theme}.png`),fullPage:true});
     measurements.push({theme,review,location});await context.close();
@@ -27,7 +27,7 @@ for(const theme of ['original','light','dark']) for(const panel of ['mi-negocio'
   await page.setViewportSize({width:320,height:568});await qualityFixture(page,panel==='map'?'cliente':'barbero',theme);
   if(panel==='map'){
     await page.addInitScript(()=>Object.defineProperty(navigator,'geolocation',{value:{getCurrentPosition(_s,e){e({code:1});}},configurable:true}));
-    await page.goto('/barberos');await page.locator('#nearby-toggle').click();await expect(page.locator('#client-manual-location')).toHaveAttribute('open','');await page.locator('#client-location [data-geo-map]').scrollIntoViewIfNeeded();await expect(page.locator('#client-location [data-geo-map]')).toHaveClass(/leaflet-container/);
+    await page.goto('/barberos');await page.locator('#nearby-toggle').click();await page.locator('#client-map-toggle').click();await expect(page.locator('#client-manual-location')).toBeVisible();await page.locator('#client-location [data-geo-map]').scrollIntoViewIfNeeded();await expect(page.locator('#client-location [data-geo-map]')).toHaveClass(/leaflet-container/);
   }else{
     await ready(page,'/perfil-profesional#'+(panel==='servicios'?'servicios-profesional':panel));
     if(panel==='mi-negocio'){await page.locator('#edit-workplace').click();await page.locator('#workplace-location [data-geo-map]').scrollIntoViewIfNeeded();await expect(page.locator('#workplace-location [data-geo-map]')).toHaveClass(/leaflet-container/);}

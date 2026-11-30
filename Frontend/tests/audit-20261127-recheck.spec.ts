@@ -12,6 +12,7 @@ test('recheck theme coverage review and map with visible lazy map',async({browse
     await page.screenshot({path:info.outputPath(`review-${theme}.png`),fullPage:true});
     await page.addInitScript(()=>Object.defineProperty(navigator,'geolocation',{value:{getCurrentPosition(_s,e){e({code:1});}},configurable:true}));
     await page.goto('/barberos');await page.locator('#nearby-toggle').click();await expect(page.locator('#client-location-status')).toContainText('denegado');
+    await page.locator('#client-map-toggle').click();
     const map=page.locator('#client-location [data-geo-map]');await map.scrollIntoViewIfNeeded();await expect(map).toHaveClass(/leaflet-container/);
     const location=await page.locator('.location-picker').evaluate(el=>({background:getComputedStyle(el).backgroundColor,color:getComputedStyle(el).color}));
     await page.screenshot({path:info.outputPath(`map-${theme}.png`),fullPage:true});records.push({theme,review,location});await context.close();

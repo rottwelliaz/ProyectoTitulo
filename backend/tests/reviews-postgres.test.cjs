@@ -56,6 +56,23 @@ test('PostgreSQL: reseñas verificadas, unicidad, promedio real e invitaciones t
  DO $$ BEGIN IF (SELECT count(*) FROM "AppointmentEmail" WHERE "citaId"='too-early' AND "kind"='review' AND "status"='pending')<>1 THEN RAISE EXCEPTION 'Rescheduled invitation duplicated'; END IF; END $$;
  UPDATE "Cita" SET "estado"='cancelada' WHERE "id"='too-early';
  DO $$ BEGIN IF EXISTS(SELECT 1 FROM "AppointmentEmail" WHERE "citaId"='too-early' AND "kind"='review' AND "status"='pending') THEN RAISE EXCEPTION 'Cancelled invitation active'; END IF; END $$;
+ -- Upgrade historical reviews, including rows created before ClientAttendance existed.
+ CREATE TEMP TABLE old_reviews AS SELECT * FROM "Review";
+ ${readFileSync(path.join(__dirname,'../prisma/migrations/20261128120000_review_comment_privacy/migration.sql'),'utf8')}
+ DO $$ BEGIN
+ IF (SELECT count(*) FROM "Review")<>(SELECT count(*) FROM old_reviews) THEN RAISE EXCEPTION 'Lost historical reviews'; END IF;
+ IF EXISTS(SELECT 1 FROM "Review" WHERE NOT "publicarComentario") THEN RAISE EXCEPTION 'Historical comments became private'; END IF;
+ IF EXISTS(SELECT "id","citaId","clienteId","barberoId","puntuacion","comentario","fecha_publicacion" FROM "Review" EXCEPT SELECT * FROM old_reviews) THEN RAISE EXCEPTION 'Historical data changed'; END IF;
+ END $$;
+ INSERT INTO "Cita"("id","clienteId","barberoId","estado","fecha_hora") VALUES('private',1,8,'confirmada',(CURRENT_TIMESTAMP AT TIME ZONE 'UTC')-INTERVAL '2 hours'),('public',1,8,'confirmada',(CURRENT_TIMESTAMP AT TIME ZONE 'UTC')-INTERVAL '2 hours'),('no-comment',1,8,'confirmada',(CURRENT_TIMESTAMP AT TIME ZONE 'UTC')-INTERVAL '2 hours');
+ INSERT INTO "ClientAttendance"("citaId","clienteId","asistio") VALUES('private',1,true),('public',1,true),('no-comment',1,true);
+ INSERT INTO "Review"("citaId","clienteId","barberoId","puntuacion","comentario","publicarComentario") VALUES('public',1,8,5,'Público',true),('private',1,8,4,'Texto privado',false);
+ INSERT INTO "Review"("citaId","clienteId","barberoId","puntuacion","comentario") VALUES('no-comment',1,8,5,'');
+ DO $$ BEGIN
+ IF (SELECT count(*) FROM "Review" WHERE "barberoId"=8)<>3 OR (SELECT round(avg("puntuacion"),2) FROM "Review" WHERE "barberoId"=8)<>4.67 THEN RAISE EXCEPTION 'Private or empty evaluation missing from average'; END IF;
+ IF (SELECT "publicarComentario" FROM "Review" WHERE "citaId"='no-comment') THEN RAISE EXCEPTION 'New default must be private'; END IF;
+ BEGIN INSERT INTO "Review"("citaId","clienteId","barberoId","puntuacion","comentario") VALUES('private',1,8,4,''); RAISE EXCEPTION 'Private duplicate accepted'; EXCEPTION WHEN unique_violation THEN NULL; END;
+ END $$;
  ROLLBACK;`;
  const r=spawnSync(process.env.PSQL_PATH||'C:/Program Files/PostgreSQL/17/bin/psql.exe',['-X','-v','ON_ERROR_STOP=1'],{input:sql,encoding:'utf8',timeout:30000,env:{...process.env,PGHOST:url.hostname,PGPORT:url.port||'5432',PGUSER:decodeURIComponent(url.username),PGPASSWORD:decodeURIComponent(url.password),PGDATABASE:url.pathname.slice(1)}});
  assert.equal(r.status,0,r.error?.message||r.stderr);

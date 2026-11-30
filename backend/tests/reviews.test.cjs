@@ -11,11 +11,40 @@ const nodemailer = require('nodemailer');
 const cita = { id: 'owned', clienteId: 1, barberoId: 7, profesionalUsuarioId: 2, profesional: 'Barbero', servicio: 'Corte', estado: 'finalizada', duracionReservada:60, fecha_hora: new Date('2026-11-26T15:00:00Z') };
 const actor = { id: 1, rol: 'cliente' };
 const res = () => ({ statusCode: 200, status(code) { this.statusCode=code; return this; }, json(body) { this.body=body; return this; } });
-test('puntuación entera 1 a 5 y comentario obligatorio 10 a 500, sin referencias impuestas', () => {
+test('puntuación obligatoria 1 a 5, comentario opcional hasta 500 y consentimiento booleano explícito', () => {
   for (const puntuacion of [1,2,3,4,5]) assert.equal(reviewValidation.validate({ puntuacion, comentario: 'Excelente atención' }).error, undefined);
   for (const puntuacion of [0,6,1.2,'5',null]) assert.ok(reviewValidation.validate({ puntuacion, comentario:'Excelente atención' }).error);
-  for (const comentario of ['', 'corto', 'x'.repeat(501)]) assert.ok(reviewValidation.validate({ puntuacion:5, comentario }).error);
+  for (const comentario of ['', '   ', 'corto', 'x'.repeat(500)]) assert.equal(reviewValidation.validate({ puntuacion:5, comentario }).error, undefined);
+  for (const comentario of ['x'.repeat(501), '\u0001', null, 42]) assert.ok(reviewValidation.validate({ puntuacion:5, comentario }).error);
+  assert.ok(reviewValidation.validate({ comentario:'Sin puntuación' }).error);
+  assert.deepEqual(reviewValidation.validate({ puntuacion:4 }).value, { puntuacion:4, comentario:'', publicarComentario:false });
+  for (const publicarComentario of ['true', 'false', 0, 1, null]) assert.ok(reviewValidation.validate({ puntuacion:5, publicarComentario }).error);
   for (const field of ['clienteId','barberoId','citaId']) assert.ok(reviewValidation.validate({ puntuacion:5, comentario:'Excelente atención', [field]:99 }).error);
+});
+
+for (const [puntuacion, comentario, publicarComentario, storedVisibility] of [
+  [5, 'Excelente atención', true, true],
+  [4, 'Comentario solo para mí', false, false],
+  [5, '', false, false],
+  [3, '', true, false],
+]) test(`guarda puntuación ${puntuacion}, comentario ${JSON.stringify(comentario)} y visibilidad ${storedVisibility}`, async t => {
+  let inserted;
+  t.mock.method(prisma,'$transaction',async callback=>callback({
+    $queryRaw:async sql=>sql.join('').includes('FROM "Cita"')?[cita]:sql.join('').includes('ClientAttendance')?[{asistio:true}]:[],
+    $executeRaw:async (_sql,...values)=>{inserted=values;return 1;},
+  }));
+  const result=res();await appointmentReview(true)({user:actor,params:{id:'owned'},body:{puntuacion,comentario,publicarComentario}},result);
+  assert.equal(result.statusCode,201);
+  assert.deepEqual(inserted,['owned',1,7,puntuacion,comentario,storedVisibility]);
+});
+
+test('el propietario puede consultar su comentario privado con la autenticación existente', async t => {
+  const review={id:1,puntuacion:4,comentario:'Solo para el autor',publicarComentario:false};
+  t.mock.method(prisma,'$transaction',async callback=>callback({
+    $queryRaw:async sql=>sql.join('').includes('FROM "Cita"')?[cita]:sql.join('').includes('ClientAttendance')?[{asistio:true}]:[review],
+  }));
+  const result=res();await appointmentReview(false)({user:actor,params:{id:'owned'}},result);
+  assert.equal(result.statusCode,200);assert.deepEqual(result.body.resena,review);
 });
 for (const estado of ['pendiente','cancelada','rechazada','inasistencia','disponible']) test(`${estado} no permite reseñas`, () => {
   assert.throws(() => assertReviewOwner({ ...cita, estado }, actor));

@@ -111,7 +111,7 @@ test('review stars keyboard selection and validation',async({page})=>{
   for(let i=0;i<4;i++) await page.keyboard.press('ArrowRight');
   await expect(page.getByRole('radio',{name:'5 estrellas',exact:true})).toBeChecked();
   await page.getByLabel('Cuéntanos cómo fue tu atención').fill('Comentario completo de prueba');
-  await expect(page.getByRole('button',{name:'Publicar reseña'})).toBeEnabled();
+  await expect(page.getByRole('button',{name:'Enviar evaluación'})).toBeEnabled();
 });
 
 for(const kind of ['service','slot','admin']) test(`modal keyboard ${kind}`,async({page},info)=>{
@@ -130,7 +130,8 @@ for(const kind of ['service','slot','admin']) test(`modal keyboard ${kind}`,asyn
 test('map keyboard selection after denied permission',async({page},info)=>{
   await setup(page);await page.addInitScript(()=>Object.defineProperty(navigator,'geolocation',{value:{getCurrentPosition(_s,e){e({code:1});}},configurable:true}));
   await page.goto('/barberos');await page.locator('#nearby-toggle').click();
-  await expect(page.locator('#client-manual-location')).toHaveAttribute('open','');
+  await expect(page.locator('#client-manual-location')).toBeHidden();
+  await page.locator('#client-map-toggle').click();
   const map=page.locator('#client-location [data-geo-map]');await map.scrollIntoViewIfNeeded();await expect(map).toHaveClass(/leaflet-container/);await map.focus();
   await page.keyboard.press('ArrowRight');await page.keyboard.press('Enter');
   await expect(page.locator('#client-location-status')).toContainText('Ubicación manual seleccionada');

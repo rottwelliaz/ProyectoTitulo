@@ -534,14 +534,19 @@
 }
 
 .client-appointment-item {
-  align-items: center;
+  align-items: start;
   background: rgba(0, 22, 44, 0.72);
   border: 1px solid var(--line);
   border-radius: 9px;
   display: grid;
-  gap: 22px;
-  grid-template-columns: minmax(210px, 0.8fr) minmax(220px, 1fr) auto;
-  padding: 18px 20px;
+  gap: 16px;
+  grid-template-columns: minmax(150px, 220px) minmax(0, 1fr) 180px;
+  padding: 16px;
+}
+
+.client-appointment-item > div {
+  min-width: 0;
+  overflow-wrap: anywhere;
 }
 
 .client-appointment-date strong,
@@ -576,37 +581,86 @@
 }
 
 .client-appointment-status {
+  align-items: center;
   border: 1px solid currentColor;
   border-radius: 999px;
+  display: inline-flex;
   font-size: 13px;
-  font-weight: 900;
-  padding: 7px 11px;
+  font-weight: 800;
+  justify-content: center;
+  line-height: 1.4;
+  max-width: 100%;
+  min-height: 32px;
+  padding: 5px 12px;
+  text-align: center;
 }
 
 .client-appointment-actions {
-  align-items: flex-end;
+  align-content: start;
   display: grid;
-  gap: 10px;
-  justify-items: end;
+  gap: 8px;
+  justify-items: stretch;
+  justify-self: stretch;
 }
 
-.client-appointment-cancel {
-  background: rgba(255, 255, 255, 0.04);
-  border: 1px solid #ef4444;
-  border-radius: 999px;
-  color: #c72f2f;
+.client-appointment-cancel,
+.client-appointment-review {
+  align-items: center;
+  background: transparent;
+  border: 1px solid currentColor;
+  border-radius: 8px;
   cursor: pointer;
+  display: inline-flex;
   font: inherit;
   font-size: 13px;
-  font-weight: 900;
-  min-height: 34px;
-  padding: 0 13px;
+  font-weight: 750;
+  justify-content: center;
+  line-height: 1.4;
+  min-height: 44px;
+  padding: 10px 12px;
+  text-align: center;
+  text-decoration: none;
+  width: 100%;
 }
 
-.client-appointment-cancel:hover,
-.client-appointment-cancel:focus-visible {
-  background: #fff0f0;
-  outline: none;
+.client-appointment-cancel { color: var(--appointment-danger); }
+.client-appointment-review { color: var(--appointment-info); }
+
+.client-appointment-actions :is(a, button):hover {
+  background: color-mix(in srgb, currentColor 10%, transparent);
+}
+
+.client-appointment-actions :is(a, button):focus-visible {
+  outline: 2px solid var(--theme-focus, var(--yellow));
+  outline-offset: 3px;
+}
+
+.client-appointment-reviewed {
+  align-items: center;
+  color: var(--appointment-success);
+  display: flex;
+  font-size: 13px;
+  font-weight: 650;
+  gap: 6px;
+  justify-content: center;
+  line-height: 1.4;
+  min-height: 44px;
+  padding: 10px 8px;
+  text-align: center;
+}
+
+.profile-appointments-card {
+  --appointment-success: #80df96;
+  --appointment-warning: var(--yellow);
+  --appointment-danger: #fca5a5;
+  --appointment-info: #76aaff;
+}
+
+html[data-theme='light'] .profile-appointments-card {
+  --appointment-success: #166534;
+  --appointment-warning: #854d0e;
+  --appointment-danger: #b91c1c;
+  --appointment-info: #1054ad;
 }
 
 .client-appointment-cancel:disabled {
@@ -614,10 +668,10 @@
   opacity: 0.65;
 }
 
-.client-appointment-status.is-confirmada { color: #15803d; }
-.client-appointment-status.is-pendiente { color: #b77900; }
-.client-appointment-status.is-cancelada { color: #c72f2f; }
-.client-appointment-status.is-finalizada { color: #245fc4; }
+.client-appointment-status.is-confirmada { color: var(--appointment-success); }
+.client-appointment-status.is-pendiente { color: var(--appointment-warning); }
+.client-appointment-status:is(.is-cancelada, .is-rechazada, .is-inasistencia) { color: var(--appointment-danger); }
+.client-appointment-status.is-finalizada { color: var(--appointment-info); }
 
 .client-appointments-empty {
   color: var(--muted);
@@ -771,9 +825,7 @@
   }
 
   .client-appointment-actions {
-    align-items: flex-start;
-    justify-self: start;
-    justify-items: start;
+    justify-self: stretch;
   }
 }
 
@@ -1224,13 +1276,10 @@
 
 .profile-dashboard .client-appointment-item {
   background: rgba(2, 13, 29, 0.62);
-  gap: 1rem;
-  grid-template-columns: minmax(180px, 0.8fr) minmax(190px, 1fr) auto;
-  padding: 0.85rem;
 }
 
 .profile-dashboard .client-appointment-date strong {
-  color: #76aaff;
+  color: var(--appointment-info);
 }
 
 html[data-theme='light'] .profile-dashboard .profile-sidebar {
@@ -1382,8 +1431,8 @@ html[data-theme='dark'] .profile-dashboard :is(.profile-cancel-button, .profile-
   }
 
   .profile-dashboard .client-appointment-actions {
-    align-items: flex-start;
-    justify-items: start;
+    border-top: 1px solid var(--line);
+    padding-top: 12px;
   }
 }
 

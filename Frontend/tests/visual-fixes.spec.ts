@@ -30,10 +30,10 @@ for(const theme of themes)for(const [width,height]of sizes)test(`${theme} ${widt
    const expected={original:'rgb(6, 27, 51)',light:'rgb(255, 255, 255)',dark:'rgb(21, 23, 28)'};
    await expect(page.locator(selector)).toHaveCSS('background-color',expected[theme]);
    await page.route('**/api/citas/audit/resena',r=>r.fulfill({status:503,json:{message:'No se pudo publicar. Inténtalo nuevamente.'}}));
-   await page.getByRole('button',{name:'Publicar reseña'}).click();await expect(page.getByRole('alert')).toBeVisible();
+   await page.getByRole('button',{name:'Enviar evaluación'}).click();await expect(page.getByRole('alert')).toBeVisible();
   }else if(kind==='public'){await expect(page.locator('.review-item')).toBeVisible();selector='.reviews-section';}
   else if(kind==='catalog'){
-   await page.locator('#nearby-toggle').click();await expect(page.locator('#client-manual-location')).toHaveAttribute('open','');await page.locator('[data-geo-map]').scrollIntoViewIfNeeded();await expect(page.locator('[data-geo-map]')).toHaveClass(/leaflet-container/);
+   await page.locator('#nearby-toggle').click();await page.locator('#client-map-toggle').click();await expect(page.locator('#client-manual-location')).toBeVisible();await page.locator('[data-geo-map]').scrollIntoViewIfNeeded();await expect(page.locator('[data-geo-map]')).toHaveClass(/leaflet-container/);
    await page.locator('#distance-filter').selectOption('10');await expect(page.locator('#distance-filter')).toHaveValue('10');selector='.nearby-filters';
    if(width===390)await scan(page,'#nearby-toggle',info,'axe-active-nearby');
   }else{

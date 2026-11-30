@@ -38,13 +38,16 @@ export default function ProfessionalServices() {
     finally { changing.current = false; setBusy(false); }
   };
   return <article id="servicios-profesional" className="pro-panel pro-services">
-    <div className="pro-panel-header"><h2>Mis servicios</h2><button id="open-service-modal" disabled={busy} onClick={() => open(null)}>+ Agregar servicio</button></div>
+    <div className="pro-panel-header"><div><h2>Mis servicios</h2><p className="service-panel-description">Administra los servicios que ofreces a tus clientes.</p></div><button id="open-service-modal" disabled={busy} onClick={() => open(null)}>+ Agregar servicio</button></div>
     {error && <p role="alert" className="workplace-message is-error">{error} <button onClick={() => load().then(() => setError('')).catch(e => setError(errorMessage(e)))}>Reintentar</button></p>}
     <div id="professional-services" className="pro-service-list">
-      {loading ? <p>Cargando servicios...</p> : !items.length ? <p>Aún no tienes servicios registrados.</p> : items.map(service => <article className="pro-service-item" key={service.id}>
-        <div><strong>{service.nombre_servicio}</strong><small>{service.descripcion || 'Sin descripción'}</small><small>{service.activo ? 'Activo' : 'Inactivo'}</small></div>
-        <b>{price(service.precio)}</b>
-        <div className="professional-inline-actions"><button disabled={busy} onClick={() => open(service)}>Editar</button><button disabled={busy} onClick={() => void change(service)}>{service.activo ? 'Desactivar' : 'Activar'}</button><button disabled={busy || !service.activo} onClick={() => void change(service, true)}>Retirar</button></div>
+      {loading ? <p className="service-list-empty" role="status">Cargando servicios...</p> : !items.length ? <p className="service-list-empty">Aún no tienes servicios registrados.</p> : items.map(service => <article className="pro-service-item" key={service.id} aria-labelledby={`service-name-${service.id}`}>
+        <div className="service-card-information">
+          <div className="service-card-heading"><h3 id={`service-name-${service.id}`}>{service.nombre_servicio}</h3><span className={`service-status ${service.activo ? 'is-active' : 'is-inactive'}`}>{service.activo ? 'Activo' : 'Inactivo'}</span></div>
+          <p className="service-description">{service.descripcion || 'Sin descripción'}</p>
+        </div>
+        <div className="service-card-price"><span>Precio</span><b>{price(service.precio)}</b></div>
+        <div className="professional-inline-actions"><button className="service-edit-button" disabled={busy} onClick={() => open(service)}>Editar</button><button disabled={busy} onClick={() => void change(service)}>{service.activo ? 'Desactivar' : 'Activar'}</button><button className="service-remove-button" disabled={busy || !service.activo} onClick={() => void change(service, true)}>Retirar</button></div>
       </article>)}
     </div>
     <dialog id="service-modal" className="service-modal" aria-labelledby="service-modal-title" ref={dialog} onCancel={event => { if (busy) event.preventDefault(); }}>

@@ -88,9 +88,9 @@ for (const theme of ['light', 'dark']) for (const minutes of [30, 45, 60]) {
       await expect(day.locator('.is-disponible time')).toHaveText(expectedTime);
       await expect(day.locator('.is-finalizada')).toContainText('Cliente atendido');
       await expect(day.locator('.is-descanso')).toBeVisible();
-      await expect(day.locator('.professional-event')).toHaveCount(view === 'mes' ? 3 : 4);
-      if (view === 'mes') await expect(day.getByRole('button', { name: 'Ver 4 registros', exact: true })).toBeVisible();
-      else await expect(day.locator('.is-bloqueado')).toBeVisible();
+      await expect(day.locator('.professional-event')).toHaveCount(view === 'dia' ? 4 : 3);
+      if (view !== 'dia') await day.getByRole('button', { name: 'Ver todas (4)', exact: true }).click();
+      await expect(day.locator('.is-bloqueado')).toBeVisible();
     }
     await page.getByRole('tab', { name: 'Reservas', exact: true }).click();
     await expect(page.locator('#citas-profesional .appointment-card')).toHaveCount(0);
@@ -297,6 +297,9 @@ test('vistas diaria, semanal y mensual usan el backend; bloqueos y estadísticas
 
 test('descanso publicado en el editor semanal persiste sin depender de localStorage', async ({ page }) => {
   const state = await fixture(page);
+  // Publishing new hours starts from an empty week; existing planning locks them.
+  state.blocks = [];
+  state.appointments = [];
   await page.locator('.pro-nav-link[href="#organizacion"]').click();
   await page.getByRole('button', { name: 'Semana siguiente', exact: true }).click();
   await page.getByLabel('Hora de entrada', { exact: true }).selectOption('09:00');

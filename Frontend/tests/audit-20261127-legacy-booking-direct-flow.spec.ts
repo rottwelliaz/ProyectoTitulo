@@ -39,10 +39,10 @@ async function fixture(page: Page, url = '/booking?barbero=20') {
 test('perfil conserva barbero, muestra servicios, calendario y confirmación sin interacción', async ({ page }) => {
   const state = await fixture(page);
   await expect(page.locator('.booking-barber-card')).toHaveCount(1);
-  await expect(page.locator('.booking-barber-card')).toHaveAttribute('aria-pressed', 'true');
+  await expect(page.locator('.booking-barber-card')).toHaveAttribute('aria-checked', 'true');
   await expect(page.locator('.booking-barber-card')).toContainText('Barbero 20');
   await expect(page.locator('.booking-barber-card')).toContainText('Club 20');
-  await expect(page.locator('.booking-barber-card')).toContainText('Dirección 20');
+  await expect(page.locator('.booking-barber-card')).toContainText('Desde $7.000');
   await expect(page.locator('.booking-service-card')).toHaveCount(2);
   await expect(page.locator('.booking-calendar-table')).toBeVisible();
   await expect(page.locator('#confirmacion')).toBeVisible();

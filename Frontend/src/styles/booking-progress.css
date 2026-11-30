@@ -1,0 +1,55 @@
+.booking-progress ol {
+  display: grid;
+  gap: 6px;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.booking-progress li {
+  background: var(--booking-bg);
+  border: 1px solid var(--booking-line);
+  border-radius: 8px;
+  color: var(--booking-muted);
+  min-width: 0;
+}
+
+.booking-progress li > :is(a, div) {
+  align-items: center;
+  color: inherit;
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  height: 100%;
+  justify-content: center;
+  min-height: 72px;
+  padding: 9px 3px;
+  text-align: center;
+  text-decoration: none;
+}
+
+.booking-progress-number {
+  align-items: center;
+  border: 1px solid transparent;
+  border-radius: 50%;
+  display: inline-flex;
+  font-size: .8rem;
+  height: 24px;
+  justify-content: center;
+  width: 24px;
+}
+
+.booking-progress-label { font-size: clamp(.72rem, 1.5vw, .875rem); font-weight: 650; line-height: 1.4; }
+.booking-progress .is-current { background: var(--booking-selected-surface, #0c2749); border-color: var(--booking-selection-line, #4aa3ff); color: var(--booking-text); }
+.booking-progress .is-current .booking-progress-number { background: var(--booking-blue); color: #fff; }
+.booking-progress .is-complete { color: var(--booking-text); }
+.booking-progress .is-complete .booking-progress-number { border-color: var(--booking-complete, #ffc928); color: var(--booking-complete, #ffc928); }
+.booking-progress-check { color: var(--booking-complete, #ffc928); }
+.booking-progress a:focus-visible { border-radius: 7px; outline: 3px solid var(--theme-focus, #ffc928); outline-offset: 3px; }
+.booking-progress a:hover { background: var(--booking-selected-surface, #0c2749); border-radius: 7px; }
+
+@media (max-width: 400px) {
+  .booking-progress li > :is(a, div) { min-height: 68px; }
+  .booking-progress ol { gap: 4px; }
+}

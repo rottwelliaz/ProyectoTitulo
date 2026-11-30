@@ -196,6 +196,7 @@ model Review {
   barbero BarberProfile @relation(fields: [barberoId], references: [id], onDelete: Restrict)
   puntuacion Int
   comentario String
+  publicarComentario Boolean @default(false)
   fecha_publicacion DateTime @default(dbgenerated("(CURRENT_TIMESTAMP AT TIME ZONE 'UTC'::text)"))
   @@index([barberoId, fecha_publicacion])
 }

@@ -10,6 +10,20 @@
   --booking-red: #ef4444;
   --booking-yellow: #ffc928;
   --booking-yellow-hover: #ffd94d;
+  --booking-selection-line: #4aa3ff;
+  --booking-selected-surface: #0c2749;
+  --booking-complete: #ffc928;
+}
+
+html[data-theme='light'] {
+  --booking-selection-line: #0b63ce;
+  --booking-selected-surface: #eaf3ff;
+  --booking-complete: #815b00;
+}
+
+html[data-theme='dark'] {
+  --booking-selection-line: #60a5fa;
+  --booking-selected-surface: #14263e;
 }
 
 .booking-root {
@@ -58,14 +72,7 @@
 }
 .booking-barber-search input:focus-visible { outline: 2px solid var(--booking-blue); outline-offset: 2px; }
 .booking-options .booking-services { grid-template-columns: repeat(auto-fit, minmax(min(240px, 100%), 1fr)); }
-.booking-barbers-compact .booking-barber-card {
-  display: grid;
-  gap: 0.2rem 0.8rem;
-  grid-template-columns: 46px minmax(0, 1fr);
-  min-height: 0;
-}
-.booking-barbers-compact .booking-avatar { grid-row: 1 / 4; margin: 0; }
-.booking-barbers-compact :is(strong, small, em) { grid-column: 2; margin: 0; overflow-wrap: anywhere; }
+.booking-barbers-compact .booking-avatar { margin: 0; }
 .booking-root :is(.booking-barber-card, .booking-service-card):disabled { cursor: default; }
 .booking-root :is(.booking-barber-card, .booking-service-card, .booking-confirmation-actions button):focus-visible {
   outline: 3px solid #4aa3ff;
@@ -73,6 +80,17 @@
 }
 
 /* Comfortable client flow with bounded lists and a full-width calendar. */
+.booking-intro {
+  background: var(--booking-card);
+  border: 1px solid var(--booking-line);
+  border-radius: 12px;
+  margin-bottom: 1rem;
+  padding: 1.25rem;
+}
+.booking-intro .booking-header h1 { font-size: 1.35rem; margin: 0 0 .5rem; }
+.booking-intro .booking-header p { line-height: 1.5; }
+.booking-intro :is(a, p) { overflow-wrap: anywhere; }
+.booking-compact :is(#profesional, #servicios, #horarios, #confirmacion) { scroll-margin-top: 1rem; }
 .booking-compact .booking-header { margin-bottom: 1rem; gap: 1rem; align-items: center; }
 .booking-compact .booking-panel { margin-top: 1rem; padding: 1.25rem; }
 .booking-compact .booking-options { gap: 1rem; grid-template-columns: repeat(2, minmax(0, 1fr)); }
@@ -98,8 +116,9 @@
 }
 .booking-compact .booking-barbers { grid-template-columns: minmax(0, 1fr); max-height: 320px; }
 .booking-compact .booking-options.is-picking-barber .booking-barbers {
-  /* At least 280 px per card, up to three columns; unused tracks collapse. */
-  grid-template-columns: repeat(auto-fit, minmax(min(100%, max(280px, calc((100% - 2rem) / 3))), 1fr));
+  /* Keep empty tracks so a single professional retains the same compact width. */
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, max(280px, calc((100% - 2rem) / 3))), 1fr));
+  grid-auto-rows: 1fr;
   gap: 1rem;
   max-height: none;
   overflow: visible;
@@ -120,16 +139,56 @@
 .booking-barber-pagination button:hover:not(:disabled) { border-color: var(--booking-hover); }
 .booking-barber-pagination button:disabled { cursor: default; opacity: 0.65; }
 .booking-compact .booking-barber-card {
-  align-items: center;
-  gap: 0.25rem 1rem;
-  grid-template-columns: 52px minmax(0, 1fr);
-  min-height: 104px;
-  padding: 0.85rem 1rem;
+  align-items: start;
+  display: grid;
+  gap: 12px 10px;
+  grid-template-columns: 52px minmax(0, 1fr) 20px;
+  grid-template-rows: minmax(58px, 1fr) auto;
+  min-height: 148px;
+  padding: 12px;
+  border-radius: 12px;
+  font: inherit;
 }
-.booking-compact .booking-avatar { height: 52px; width: 52px; }
-.booking-compact .booking-barber-card strong { font-size: 1.05rem; }
-.booking-compact .booking-barber-card small { font-size: 0.9rem; }
-.booking-compact .booking-barber-card em { font-size: 0.875rem; }
+.booking-compact .booking-avatar { height: 52px; width: 52px; overflow: hidden; }
+.booking-compact .booking-barber-info { display: flex; flex-direction: column; gap: 4px; min-width: 0; align-self: center; }
+.booking-compact .booking-barber-info strong {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  font-size: .95rem;
+  line-height: 1.35;
+  overflow: hidden;
+}
+.booking-compact .booking-barber-info small { font-size: .875rem; line-height: 1.4; margin: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.booking-compact .booking-barber-rating { color: var(--booking-muted); font-size: .75rem; line-height: 1.4; }
+.booking-compact .booking-barber-rating > span { white-space: nowrap; }
+.booking-compact .booking-barber-indicator {
+  align-items: center;
+  align-self: center;
+  border: 1px solid var(--booking-muted);
+  border-radius: 50%;
+  color: var(--booking-text);
+  display: inline-flex;
+  font-size: .8rem;
+  height: 18px;
+  justify-content: center;
+  width: 18px;
+}
+.booking-compact .booking-barber-card.is-selected { background: var(--booking-selected-surface); border-color: var(--booking-selection-line); box-shadow: inset 0 0 0 1px var(--booking-selection-line); }
+.booking-compact .is-selected .booking-barber-indicator { background: var(--booking-blue); border-color: var(--booking-selection-line); color: #fff; }
+html[data-theme] .booking-compact .booking-barber-card :is(.booking-avatar, .booking-barber-indicator) { color: #fff; }
+.booking-compact .booking-barber-footer {
+  align-items: baseline;
+  border-top: 1px solid var(--booking-line);
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 8px;
+  grid-column: 1 / -1;
+  justify-content: space-between;
+  padding-top: 12px;
+}
+.booking-compact .booking-barber-footer > span { font-size: .875rem; font-weight: 650; }
+.booking-compact .booking-barber-footer em { font-size: .875rem; font-style: normal; margin: 0; }
 .booking-change-barber {
   background: transparent;
   border: 1px solid var(--booking-line);
@@ -206,6 +265,7 @@
   .booking-compact .booking-options,
   .booking-compact .booking-options.is-barber-summary { grid-template-columns: minmax(0, 1fr); }
   .booking-compact .booking-panel { padding: 1rem; }
+  .booking-intro { padding: 1rem; }
   .booking-compact .booking-barbers { max-height: 280px; }
   .booking-compact .booking-header .booking-catalog-link { align-self: flex-start; }
   .booking-compact .booking-summary { align-items: stretch; flex-direction: column; }
@@ -292,32 +352,6 @@
 
 .booking-header p {
   margin: 0;
-}
-
-.booking-steps {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0.55rem;
-}
-
-.booking-steps span {
-  border: 1px solid rgba(13, 71, 161, 0.7);
-  border-radius: 999px;
-  color: var(--booking-muted);
-  font-size: 0.78rem;
-  font-weight: 850;
-  padding: 0.5rem 0.8rem;
-}
-
-.booking-steps span.is-current {
-  border-color: var(--booking-hover);
-  color: #fff;
-}
-
-.booking-steps span.is-complete {
-  background: rgba(22, 128, 58, 0.22);
-  border-color: var(--booking-green);
-  color: #7fe39d;
 }
 
 .booking-alert {
