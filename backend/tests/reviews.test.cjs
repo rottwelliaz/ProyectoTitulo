@@ -85,7 +85,7 @@ for(const answer of [true,false]) test(`respuesta cliente ${answer}: se persiste
   const opposite=res();await appointmentReview(false,true)({...req,body:{asistio:!answer}},opposite);assert.equal(opposite.statusCode,409);
   assert.equal(appointment.estado,'confirmada');
 });
-for(const attendance of [[],[{asistio:false}]]) test('no publica sin confirmación positiva persistida',async t=>{
+for(const [scenario, attendance] of [['sin respuesta', []], ['atención no recibida', [{asistio:false}]]]) test(`no publica la reseña: ${scenario}`,async t=>{
   t.mock.method(prisma,'$transaction',async cb=>cb({$queryRaw:async sql=>sql.join('').includes('FROM "Cita"')?[cita]:sql.join('').includes('ClientAttendance')?attendance:[],$executeRaw:async()=>{throw Error('No debe publicar');}}));
   const result=res();await appointmentReview(true)({user:actor,params:{id:'owned'},body:{puntuacion:5,comentario:'Excelente atención'}},result);assert.equal(result.statusCode,409);
 });

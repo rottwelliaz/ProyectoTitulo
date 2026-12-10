@@ -1,0 +1,65 @@
+Capítulo 5. Análisis – Casos de Uso
+46
+Continuación de CU_12: Comunicarse mediante mensajería interna
+Ítem
+Descripción
+Flujo de eventos bási-
+cos
+1. El cliente accede al perfil del profesional.
+2. Selecciona la opción de iniciar una conversación.
+3. El sistema crea o recupera la conversación correspondiente.
+4. El cliente ingresa un mensaje y confirma su envío.
+5. El sistema verifica que la conversación y el destinatario sean válidos.
+6. El mensaje queda registrado y disponible para los participantes.
+7. El barbero accede a su apartado de mensajería.
+8. Consulta la conversación y puede responder.
+9. El sistema presenta los mensajes y actualiza los estados de lectura según las operacio-
+nes realizadas.
+Flujos alternativos
+• Si el mensaje se encuentra vacío o supera los límites permitidos, el sistema rechaza el
+envío.
+• Si el usuario intenta acceder a una conversación en la que no participa, el sistema impi-
+de la operación.
+• Si el profesional no se encuentra activo o aprobado, el sistema puede impedir el inicio
+de una nueva conversación.
+• Si ya existe una conversación entre ambos participantes, el sistema permite recuperarla
+en lugar de crear una duplicada.
+Postcondiciones
+Los mensajes enviados correctamente quedan almacenados y asociados a la conversación
+correspondiente, manteniendo el acceso restringido a sus participantes.
+Requerimientos rela-
+cionados
+RF_21 y RF_25.
+5.2.13.
+Caso de Uso 13: Consultar estadísticas profesionales (CU_13)
+CU_13: Consultar estadísticas profesionales
+Ítem
+Descripción
+Identificador
+CU_13
+Nombre
+Consultar estadísticas profesionales.
+Actor principal
+Barbero.
+Objetivo
+Permitir que el profesional consulte información estadística relacionada con las citas
+registradas en su perfil.
+Precondiciones
+El usuario debe estar autenticado y contar con un perfil profesional aprobado y activo.
+Flujo de eventos bási-
+cos
+1. El barbero accede a su panel profesional.
+2. Selecciona la sección de estadísticas.
+3. El sistema presenta las opciones de consulta disponibles.
+4. El profesional selecciona el período que desea revisar.
+5. El sistema obtiene las citas relacionadas con el profesional y el intervalo solicitado.
+6. La información se agrupa de acuerdo con los estados de las reservas.
+7. El sistema presenta la cantidad total de citas y su distribución por estado.
+Flujos alternativos
+• Si no existen citas dentro del período consultado, el sistema presenta valores correspon-
+dientes a la ausencia de registros.
+• Si el intervalo de fechas es inválido, el sistema solicita corregirlo.
+• Si el usuario no tiene permisos profesionales, el sistema restringe el acceso.
+Postcondiciones
+El profesional visualiza sus estadísticas sin modificar las reservas ni otros registros del
+sistema.

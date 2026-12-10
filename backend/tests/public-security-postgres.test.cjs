@@ -31,6 +31,9 @@ describe('Grupo 5: perfiles, validaciones y autorización con PostgreSQL real', 
     await prisma.barberProfile.create({ data: { usuarioId: other.id } });
     service = await prisma.service.create({ data: { perfilBarberoId: profile.id, nombre_servicio: 'Corte', precio: 10000 } });
     await prisma.service.create({ data: { perfilBarberoId: profile.id, nombre_servicio: 'Oculto', precio: 1, activo: false } });
+    const { businessRange } = require('../src/services/businessTime');
+    await prisma.agendaSemana.create({ data: { barberoId: profile.id, inicio: businessRange('2035-01-15').start,
+      configuracion: { startTime: '12:00', endTime: '13:00', blockMinutes: 30 } } });
     slot = await prisma.cita.create({ data: { barberoId: profile.id, fecha_hora: new Date('2035-01-15T15:00:00Z'), disponibleHasta: new Date('2035-01-15T16:00:00Z') } });
     const app = express(); app.use(express.json());
     for (const route of ['auth', 'usuarios', 'citas', 'servicios', 'lugartrabajo', 'conversations', 'profesional']) app.use('/' + route, require('../src/routes/' + route).default);

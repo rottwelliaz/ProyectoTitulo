@@ -1,0 +1,38 @@
+---
+import Layout from '../layouts/Layout.astro';
+import ProfessionalSidebar from '../components/ProfessionalSidebar.astro';
+import ProfessionalStatistics from '../components/ProfessionalStatistics';
+import SessionNav from '../components/SessionNav.astro';
+import '../styles/professional-profile.css';
+---
+
+<Layout title="Estadísticas profesionales - Conce Barber Club">
+  <main class="panel-layout pro-root professional-statistics-page">
+    <ProfessionalSidebar active="estadisticas" external />
+    <section class="pro-main">
+      <header class="pro-topbar">
+        <div>
+          <h1 id="statistics-page-title">Estadísticas profesionales</h1>
+          <p>Consulta el rendimiento de tus servicios y los ingresos referenciales por período</p>
+        </div>
+        <SessionNav />
+      </header>
+      <ProfessionalStatistics showHeading={false} client:only="react" />
+    </section>
+  </main>
+</Layout>
+
+<script>
+  import { requireSession } from '../lib/session';
+  import { safePhotoUrl, setPhotoBackground } from '../lib/profilePhoto';
+  void (async () => {
+    const user = await requireSession();
+    if (!user) return;
+    const name = document.querySelector('#sidebar-name');
+    const specialty = document.querySelector('#sidebar-specialty');
+    if (name) name.textContent = user.nombre;
+    if (specialty) specialty.textContent = user.perfilBarbero?.especialidades?.join(' · ') || 'Barbero profesional';
+    const avatar = document.querySelector<HTMLElement>('.pro-sidebar [data-user-avatar]');
+    if (avatar) setPhotoBackground(avatar, safePhotoUrl(user.foto_perfil) || safePhotoUrl(user.perfilBarbero?.foto_perfil));
+  })();
+</script>

@@ -37,6 +37,7 @@ const isPrivate = Boolean(privateRoutes[normalizePath(Astro.url.pathname)]);
       })();
     </script>
     <title>{title}</title>
+    <slot name="head" />
   </head>
   <body>
     {isPrivate && <>
@@ -52,6 +53,8 @@ const isPrivate = Boolean(privateRoutes[normalizePath(Astro.url.pathname)]);
     <script>
       import { requireSession, watchSession } from '../lib/session';
       import { safePhotoUrl, setPhotoBackground } from '../lib/profilePhoto';
+      import { trapDialogFocus } from '../lib/dialogFocus';
+      document.addEventListener('keydown', trapDialogFocus);
       if (document.documentElement.dataset.private === 'true') {
         void requireSession();
         watchSession();
@@ -110,9 +113,8 @@ const isPrivate = Boolean(privateRoutes[normalizePath(Astro.url.pathname)]);
       const prefersReducedMotion = () =>
         window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
-      const PENDING_SCROLL_KEY = 'pending-scroll-target';
-
       document.addEventListener('click', (event) => {
+        if (event.defaultPrevented || !(event.target instanceof Element)) return;
         const bookingLink = (event.target as HTMLElement).closest<HTMLAnchorElement>('a[href^="/booking"]');
         if (!bookingLink || localStorage.getItem('token')) return;
 
@@ -150,6 +152,7 @@ const isPrivate = Boolean(privateRoutes[normalizePath(Astro.url.pathname)]);
       };
 
       document.addEventListener('click', (event) => {
+        if (event.defaultPrevented || !(event.target instanceof Element)) return;
         const link = (event.target as HTMLElement).closest<HTMLAnchorElement>('a[href*="#"]');
         if (!link) return;
 
@@ -161,12 +164,7 @@ const isPrivate = Boolean(privateRoutes[normalizePath(Astro.url.pathname)]);
         const samePage =
           url.pathname.replace(/\/$/, '') === window.location.pathname.replace(/\/$/, '');
 
-        if (!samePage) {
-          event.preventDefault();
-          sessionStorage.setItem(PENDING_SCROLL_KEY, url.hash);
-          window.location.href = `${url.pathname}${url.search}`;
-          return;
-        }
+        if (!samePage || url.search !== location.search) return;
 
         if (scrollToHash(url.hash, true)) {
           event.preventDefault();
@@ -174,17 +172,7 @@ const isPrivate = Boolean(privateRoutes[normalizePath(Astro.url.pathname)]);
       });
 
       window.addEventListener('load', () => {
-        const pendingHash = sessionStorage.getItem(PENDING_SCROLL_KEY);
-        if (pendingHash) {
-          sessionStorage.removeItem(PENDING_SCROLL_KEY);
-        }
-
-        const hash = pendingHash || window.location.hash;
-        if (!hash) return;
-
-        window.setTimeout(() => {
-          scrollToHashWhenReady(hash, Boolean(pendingHash));
-        }, 0);
+        if (location.hash) scrollToHashWhenReady(location.hash);
       });
     </script>
   </body>

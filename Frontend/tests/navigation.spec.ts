@@ -5,25 +5,38 @@ import { privateRoutes, roles, roleHome, loginDestination, type Role } from '../
 
 type ScriptError = { message: string; url: string };
 const scriptErrors = new WeakMap<Page, ScriptError[]>();
+const pendingModules = new WeakMap<Page, string[]>();
 const expectedRedirects = new WeakMap<Page, { from: string; to: string }>();
+const hydratedPrivateRoutes = new Set(['/booking', '/perfil-profesional', '/estadisticas-profesionales', '/mis-citas', '/resena']);
 
 function expectRedirect(page: Page, from: string, to: string) {
   expectedRedirects.set(page, { from, to });
 }
 test.beforeEach(({ page }) => {
   const errors: ScriptError[] = [];
+  const interrupted: string[] = [];
   scriptErrors.set(page, errors);
+  pendingModules.set(page, interrupted);
   page.on('pageerror', error => errors.push({ message: error.message, url: page.url() }));
-});
-test.afterEach(({ page, browserName }) => {
-  const redirect = expectedRedirects.get(page);
-  const arrived = redirect && new URL(page.url()).pathname === redirect.to;
-  const unexpected = scriptErrors.get(page)?.filter(({ message, url }) => {
-    if (browserName !== 'firefox' || !arrived || new URL(url).pathname !== redirect.from) return true;
-    // Firefox reports canceled Astro imports from the document being replaced.
-    // Errors from the destination or any other script still fail the test.
-    return !/^error loading dynamically imported module: http:\/\/127\.0\.0\.1:4322\/_astro\/[^\s]+\.js$/.test(message);
+  page.on('requestfailed', request => {
+    if (/^http:\/\/127\.0\.0\.1:4322\/_astro\/[^\s]+\.js$/.test(request.url())
+      && /abort|cancel|interrupt/i.test(request.failure()?.errorText ?? '')) interrupted.push(request.url());
   });
+});
+test.afterEach(async ({ page, browserName }) => {
+  const redirect = expectedRedirects.get(page);
+  const unexpected: ScriptError[] = [];
+  for (const error of scriptErrors.get(page) ?? []) {
+    const moduleUrl = /^error loading dynamically imported module: (http:\/\/127\.0\.0\.1:4322\/_astro\/[^\s]+\.js)$/.exec(error.message)?.[1];
+    const abandonedModules = browserName === 'firefox' && moduleUrl ? [moduleUrl]
+      : browserName === 'webkit' && /^TypeError: Importing a module script failed\.?$/.test(error.message) ? pendingModules.get(page) ?? [] : [];
+    if (redirect && new URL(page.url()).pathname === redirect.to && new URL(error.url).pathname === redirect.from && abandonedModules.length) {
+      // A redirect can cancel imports from the previous document. Verify the resource is still served.
+      const responses = await Promise.all(abandonedModules.map(url => page.request.head(url)));
+      if (responses.every(response => response.ok() && /javascript/i.test(response.headers()['content-type'] || ''))) continue;
+    }
+    unexpected.push(error);
+  }
   expect(unexpected).toEqual([]);
 });
 
@@ -43,30 +56,33 @@ async function mockApi(page: Page, role: Role = 'cliente', status = 200) {
 
 async function session(page: Page, role: Role, theme = 'original') {
   await page.goto("/");
-  await page.evaluate(({ role, theme }) => {
-    localStorage.setItem('token', 'test-token');
-    // Deliberately wrong cached role: the server must be the source of truth.
-    localStorage.setItem('user', JSON.stringify({ id: 1, rol: role === 'admin' ? 'cliente' : 'admin' }));
-    localStorage.setItem('ui-theme', theme);
-  }, { role, theme });
+  await page.evaluate(storeTestSession, { role, theme });
+}
+
+function storeTestSession({ role, theme }: { role: Role; theme: string }) {
+  localStorage.setItem('token', 'test-token');
+  // Deliberately wrong cached role: the server must be the source of truth.
+  localStorage.setItem('user', JSON.stringify({ id: 1, rol: role === 'admin' ? 'cliente' : 'admin' }));
+  localStorage.setItem('ui-theme', theme);
 }
 
 for (const [path, allowed] of Object.entries(privateRoutes)) {
   test(`Invitado: ${path} conserva URL completa al ir a login`, async ({ page }) => {
-    if (path === '/booking' || path === '/perfil-profesional' || path === '/mis-citas') expectRedirect(page, path, '/login');
-    await page.goto(`${path}?origen=prueba#seccion`);
+    if (hydratedPrivateRoutes.has(path)) expectRedirect(page, path, '/login');
+    const query = path === '/booking' ? '?barbero=10&origen=prueba#seccion' : '?origen=prueba#seccion';
+    await page.goto(`${path}${query}`);
     await expect(page).toHaveURL(new RegExp('/login\\?redirect='));
-    expect(new URL(page.url()).searchParams.get('redirect')).toBe(`${path}?origen=prueba#seccion`);
+    expect(new URL(page.url()).searchParams.get('redirect')).toBe(`${path}${query}`);
     await expect(page.locator('#login-form')).toBeVisible();
   });
   for (const role of roles) {
     test(`${role}: ${path} ${allowed.includes(role) ? 'permitida' : 'denegada'}`, async ({ page }) => {
-      if (!allowed.includes(role) && (path === '/booking' || path === '/perfil-profesional' || path === '/mis-citas')) expectRedirect(page, path, roleHome(role));
+      if (!allowed.includes(role) && hydratedPrivateRoutes.has(path)) expectRedirect(page, path, roleHome(role));
       await mockApi(page, role);
       await session(page, role);
-      await page.goto(path);
+      await page.goto(path === '/booking' ? '/booking?barbero=10' : path);
       const target = allowed.includes(role) ? path : roleHome(role);
-      await expect(page).toHaveURL(new RegExp(`${target}/?$`));
+      await expect(page).toHaveURL(new RegExp(`${target}/?${target === '/booking' ? '\\?barbero=10' : ''}$`));
       if (Object.hasOwn(privateRoutes, target)) {
         await expect(page.locator('html')).toHaveAttribute('data-private', 'true');
         await expect(page.locator('html')).toHaveAttribute('data-auth-state', 'ready');
@@ -77,8 +93,12 @@ for (const [path, allowed] of Object.entries(privateRoutes)) {
       }
       await expect(page.locator('html')).toHaveAttribute('data-user-role', role);
       await expect(page.locator('.profile-booking')).toHaveCount(0);
-      await expect(page.locator('[data-session-user]')).toBeVisible();
-      await expect(page.locator('[data-session-name]')).toHaveText('Usuario de prueba');
+      if (target === '/resena') {
+        await expect(page.getByRole('heading', { name: 'Califica tu atención' })).toBeVisible();
+      } else {
+        await expect(page.locator('[data-session-user]')).toBeVisible();
+        await expect(page.locator('[data-session-name]')).toHaveText('Usuario de prueba');
+      }
     });
   }
 }
@@ -127,8 +147,12 @@ test('Una sesión que vence durante una acción vuelve al login', async ({ page 
   await page.goto('/admin-barberos');
   await expect(page.locator('html')).toHaveAttribute('data-auth-state', 'ready');
   await page.route('**/api/usuarios/barberos/pendientes*', route => fulfillDataTable(route, { status: 401, json: { message: 'Token inválido' } }));
-  await page.locator('#refresh-pending-barbers').click();
+  const refresh = page.getByRole('button', { name: 'Actualizar', exact: true });
+  await refresh.focus();
+  await expect(refresh).toBeFocused();
+  await page.keyboard.press('Enter');
   await expect(page).toHaveURL(/\/login\?redirect=/);
+  await expect(page.locator('#login-form')).toBeVisible();
   expect(await page.evaluate(() => localStorage.getItem('token'))).toBeNull();
 });
 
@@ -147,7 +171,7 @@ test('El menú de inicio se puede abrir y usar en móvil', async ({ page }) => {
 test('El invitado ve un único acceso y ningún perfil en las páginas públicas', async ({ page }) => {
   await page.route('**/api/usuarios?rol=barbero', route => fulfillDataTable(route, { json: [] }));
   for (const path of ['/home', '/barberos']) {
-    await page.goto(path);
+    await page.goto(path === '/booking' ? '/booking?barbero=10' : path);
     await expect(page.locator('[data-session-guest]')).toBeVisible();
     await expect(page.locator('[data-session-guest]')).toHaveText('Iniciar sesión / Registrarse');
     await expect(page.locator('[data-session-user]')).toBeHidden();
@@ -325,8 +349,7 @@ async function prepareBooking(page: Page, requiresProof: boolean) {
     return fulfillDataTable(route, { json: [] });
   });
   await session(page, 'cliente');
-  await page.goto('/booking');
-  await page.locator('.booking-barber-card').click();
+  await page.goto('/booking?barbero=10');
   await page.locator('.booking-service-card').click();
   await page.locator('.booking-calendar-cell.is-available').click();
   return () => bookingPayload;
@@ -429,11 +452,14 @@ test('Login barbero respeta el retorno a Servicios al entrar y recargar', async 
   await page.goto('/login?redirect=' + encodeURIComponent('/perfil-profesional#servicios-profesional'));
   await page.locator('[name=email]').fill('barbero@example.com');
   await page.locator('[name=password]').fill('test-password');
-  await page.locator('#login-button').click();
+  const waitForAppointments = () => page.waitForResponse(response => new URL(response.url()).pathname === '/api/citas/mias');
+  const [loadedAppointments] = await Promise.all([waitForAppointments(), page.locator('#login-button').click()]);
+  expect(loadedAppointments.ok()).toBe(true);
   await expect(page).toHaveURL(/\/perfil-profesional#servicios-profesional$/);
   await expect(page.locator('#panel-servicios')).toBeVisible();
   await expect(page.locator('#panel-horarios')).toBeHidden();
-  await page.reload();
+  const [reloadedAppointments] = await Promise.all([waitForAppointments(), page.reload()]);
+  expect(reloadedAppointments.ok()).toBe(true);
   await expect(page.locator('#panel-servicios')).toBeVisible();
   await expect(page.getByRole('tab', { name: 'Servicios' })).toHaveAttribute('aria-selected', 'true');
 });
@@ -447,6 +473,10 @@ test('El retorno rechaza URLs externas, rutas inexistentes y bucles de login', (
   expect(loginDestination('/', 'cliente')).toBe('/barberos');
   expect(loginDestination('/home', 'barbero')).toBe('/home');
   expect(loginDestination('/home', 'admin')).toBe('/home');
+  expect(loginDestination('/estadisticas-profesionales?origen=login#reporte', 'barbero')).toBe('/estadisticas-profesionales?origen=login#reporte');
+  expect(loginDestination('/estadisticas-profesionales', 'cliente')).toBe('/barberos');
+  expect(loginDestination('/estadisticas-profesionales', 'admin')).toBe('/admin');
+  expect(loginDestination('/estadisticas-profesionales', 'barbero', false)).toBe('/perfil');
 });
 
 test('Login cliente desde Inicio abre Ver barberos', async ({ page }) => {
@@ -524,26 +554,33 @@ const responsiveViewports = [
 for (const { width, height } of responsiveViewports) {
   for (const theme of ['original', 'light', 'dark']) {
     test(`Diseño ${width}x${height} / ${theme}: páginas sin desbordamiento`, async ({ browser }) => {
-      for (const [path, role] of [['/', 'cliente'], ['/perfil', 'cliente'], ['/configuracion', 'cliente'], ['/perfil-profesional', 'barbero'], ['/admin', 'admin'], ['/admin-barberos', 'admin'], ['/booking', 'cliente'], ['/mensajes', 'cliente'], ['/home', 'cliente'], ['/barberos', 'cliente'], ['/login', 'cliente'], ['/registro', 'cliente'], ['/no-existe', 'cliente']] as const) {
-        const context = await browser.newContext({ viewport: { width, height } });
-        const page = await context.newPage();
-        const errors: string[] = [];
-        page.on('pageerror', error => errors.push(error.message));
-        await mockApi(page, role);
-        await session(page, role, theme);
-        await page.goto(path);
-        if (privateRoutes[path]) await expect(page.locator('html')).toHaveAttribute('data-auth-state', 'ready');
-        await expect(page.locator(readySelectors[path])).toBeVisible();
-        const captureDesktopReference = theme === 'original' && [1920, 1366, 1280].includes(width);
-        const captureThemeReference = width === 1366 && theme !== 'original';
-        const captureMobileReference = width === 375 && theme === 'dark';
-        if (captureDesktopReference || captureThemeReference || captureMobileReference) {
-          await page.screenshot({ path: test.info().outputPath(path.replaceAll('/', '_') + '.png'), fullPage: true });
+      test.setTimeout(90000); // Thirteen isolated pages share the same viewport and theme.
+      const context = await browser.newContext({ viewport: { width, height } });
+      try {
+        for (const [path, role] of [['/', 'cliente'], ['/perfil', 'cliente'], ['/configuracion', 'cliente'], ['/perfil-profesional', 'barbero'], ['/admin', 'admin'], ['/admin-barberos', 'admin'], ['/booking', 'cliente'], ['/mensajes', 'cliente'], ['/home', 'cliente'], ['/barberos', 'cliente'], ['/login', 'cliente'], ['/registro', 'cliente'], ['/no-existe', 'cliente']] as const) {
+          const page = await context.newPage();
+          const errors: string[] = [];
+          page.on('pageerror', error => errors.push(error.message));
+          await mockApi(page, role);
+          await page.addInitScript(storeTestSession, { role, theme });
+          await page.goto(path === '/booking' ? '/booking?barbero=10' : path);
+          if (privateRoutes[path]) await expect(page.locator('html')).toHaveAttribute('data-auth-state', 'ready');
+          await expect(page.locator(readySelectors[path])).toBeVisible();
+          const captureDesktopReference = theme === 'original' && [1920, 1366, 1280].includes(width);
+          const captureThemeReference = width === 1366 && theme !== 'original';
+          const captureMobileReference = width === 375 && theme === 'dark';
+          if (captureDesktopReference || captureThemeReference || captureMobileReference) {
+            await page.screenshot({ path: test.info().outputPath(path.replaceAll('/', '_') + '.png'), fullPage: true });
+          }
+          if (await page.evaluate(() => document.documentElement.scrollWidth > innerWidth + 1)) {
+            const overflow = await page.evaluate(() => Array.from(document.querySelectorAll('body *')).filter(el => { const r=el.getBoundingClientRect();return r.width > 0 && r.right > innerWidth + 1 && getComputedStyle(el).position !== 'absolute'; }).slice(0,12).map(el => ({tag:el.tagName,cls:el.className,width:el.getBoundingClientRect().width,right:el.getBoundingClientRect().right})));
+            console.log(path, overflow);
+          }
+          await expect.poll(() => page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1), { message: `${path} desborda a ${width}x${height}` }).toBe(true);
+          expect(errors, path).toEqual([]);
+          await page.close();
         }
-        const overflow = await page.evaluate(() => Array.from(document.querySelectorAll('body *')).filter(el => { const r=el.getBoundingClientRect();return r.width > 0 && r.right > innerWidth + 1 && getComputedStyle(el).position !== 'absolute'; }).slice(0,12).map(el => ({tag:el.tagName,cls:el.className,width:el.getBoundingClientRect().width,right:el.getBoundingClientRect().right})));
-        if (await page.evaluate(() => document.documentElement.scrollWidth > innerWidth + 1)) console.log(path, overflow);
-        await expect.poll(() => page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1), { message: `${path} desborda a ${width}x${height}` }).toBe(true);
-        expect(errors, path).toEqual([]);
+      } finally {
         await context.close();
       }
     });

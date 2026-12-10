@@ -192,7 +192,7 @@ describe('registro y resolución segura de barberos con PostgreSQL real', { skip
     skip: !process.env.CALENDAR_TEST_FRONTEND_URL, timeout: 90000,
   }, async () => {
     const { chromium, expect } = require('../../Frontend/node_modules/@playwright/test');
-    const browser = await chromium.launch({ channel: 'chrome', headless: true });
+    const browser = await chromium.launch();
     const applicantPage = await browser.newPage(), adminPage = await browser.newPage();
     const address = email(), frontend = process.env.CALENDAR_TEST_FRONTEND_URL;
     try {

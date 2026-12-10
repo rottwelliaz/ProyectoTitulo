@@ -193,7 +193,7 @@ describe('bloqueo preventivo de configuración semanal', { skip: !url }, () => {
   test('navegador y PostgreSQL: edición individual, cancelación, desbloqueo y nueva duración persistida', { skip: !process.env.WEEK_SETTINGS_FRONTEND_URL }, async () => {
     const { chromium } = require('../../Frontend/node_modules/playwright-core');
     const { expect } = require('../../Frontend/node_modules/@playwright/test');
-    const browser = await chromium.launch({ channel: 'chrome', headless: true });
+    const browser = await chromium.launch();
     try {
       const f = await fixture(), appointment = await reservation(f);
       const page = await browser.newPage(); await page.clock.setFixedTime(new Date(baseNow));

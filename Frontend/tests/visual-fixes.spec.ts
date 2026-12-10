@@ -1,11 +1,11 @@
-import { test, expect } from '@playwright/test';
+import { test, expect, type Page, type TestInfo } from '@playwright/test';
 import AxeBuilder from '@axe-core/playwright';
 import { qualityFixture, ready } from './quality-fixture';
 import { protect } from './audit-20261127-safety';
 
-const themes=['original','light','dark'];
+const themes=['original','light','dark'] as const;
 const sizes=[[1920,1080],[1366,768],[768,1024],[390,844],[360,800]];
-async function scan(page,selector,info,name){
+async function scan(page: Page,selector: string,info: TestInfo,name: string){
  const result=await new AxeBuilder({page}).include(selector).withTags(['wcag2a','wcag2aa','wcag21aa','wcag22aa']).analyze();
  await info.attach(name,{body:JSON.stringify({violations:result.violations,incomplete:result.incomplete},null,2),contentType:'application/json'});
  const colors=await page.locator(selector).evaluate(root=>[...root.querySelectorAll<HTMLElement>('.geo-label,.geo-hint,.geo-status,[data-geo-locate],#cancel-workplace-edit'),...(root.matches('#nearby-toggle')?[root]:[])].filter(el=>el.checkVisibility()&&!(el as HTMLButtonElement).disabled).map(el=>{
@@ -16,12 +16,12 @@ async function scan(page,selector,info,name){
  expect.soft(result.violations.map(v=>({id:v.id,nodes:v.nodes.map(n=>({target:n.target,summary:n.failureSummary}))}))).toEqual([]);
 }
 for(const theme of themes)for(const [width,height]of sizes)test(`${theme} ${width}x${height}: reviews, public profile, catalog and workplace`,async({browser},info)=>{
- for(const kind of ['review','public','catalog','workplace']){
+ for(const kind of ['review','public','catalog','workplace'] as const){
   const context=await browser.newContext({viewport:{width,height},serviceWorkers:'block'});await protect(context);const page=await context.newPage();
   await qualityFixture(page,kind==='workplace'?'barbero':'cliente',theme);
   await page.route('**/api/citas/audit/resena',r=>r.fulfill({json:{id:'audit',profesional:'Profesional de prueba',servicio:'Corte',fecha_hora:'2029-12-01T15:00:00Z',asistio:true,resena:null}}));
   await page.route('**/api/usuarios/barberos/*/resenas*',r=>r.fulfill({json:{total:1,promedio:5,page:1,items:[{id:1,autor:'Cliente de prueba',puntuacion:5,comentario:'Excelente servicio de prueba.',fecha_publicacion:'2029-12-01T15:00:00Z'}]}}));
-  await page.addInitScript(()=>Object.defineProperty(navigator,'geolocation',{configurable:true,value:{getCurrentPosition(_s,e){e({code:1});}}}));
+  await page.addInitScript(()=>Object.defineProperty(navigator,'geolocation',{configurable:true,value:{getCurrentPosition(_success: PositionCallback, error: (position: { code: number }) => void){error({code:1});}}}));
   const paths={review:'/resena?cita=audit',public:'/barbero?barbero=10',catalog:'/barberos',workplace:'/perfil-profesional#mi-negocio'};
   await ready(page,paths[kind]);
   let selector;
@@ -64,7 +64,7 @@ test('visible theme selector updates review and map immediately and survives rel
  await page.goto('/login');await page.evaluate(()=>localStorage.setItem('token','audit'));await ready(page,'/configuracion');
  const review=await context.newPage();await review.route('**/api/citas/audit/resena',r=>r.fulfill({json:{id:'audit',profesional:'Profesional',fecha_hora:'2029-12-01T15:00:00Z',asistio:true}}));await ready(review,'/resena?cita=audit');
  const catalog=await context.newPage();await ready(catalog,'/barberos');
- for(const theme of ['light','dark','original']){
+ for(const theme of ['light','dark','original'] as const){
   await page.locator(`[data-theme-option=${theme}]`).click();await expect(page.locator('html')).toHaveAttribute('data-theme',theme);
   for(const other of [review,catalog])await expect(other.locator('html')).toHaveAttribute('data-theme',theme);
   const expected={original:'rgb(6, 27, 51)',light:'rgb(255, 255, 255)',dark:'rgb(21, 23, 28)'};await expect(review.locator('.review-panel')).toHaveCSS('background-color',expected[theme]);

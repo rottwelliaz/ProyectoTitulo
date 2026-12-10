@@ -1,0 +1,8 @@
+Capítulo 6. Diseño
+87
+Figura 6.22: Interfaz de mensajería interna
+que requiere una confirmación explícita antes de ejecutar la operación. La captura presenta el listado de
+usuarios y el acceso a la acción de eliminación.
+Figura 6.23: Panel administrativo con opciones de gestión y eliminación de cuentas
+En conjunto, las interfaces del sistema mantienen una organización visual coherente y una navegación
+diferenciada según las responsabilidades de cada usuario. La utilización de formularios, tarjetas, calendarios,

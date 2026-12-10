@@ -1,0 +1,89 @@
+Capítulo 8. Implantación y Puesta en Marcha
+111
+Posteriormente, se realizarán ejercicios relacionados con la revisión de solicitudes de incorporación de
+nuevos profesionales y los procedimientos para aprobarlas o rechazarlas.
+También se abordarán las funciones de administración de cuentas, incluyendo la modificación de informa-
+ción y la eliminación permanente de usuarios. Se explicarán la confirmación requerida, las consecuencias
+sobre los registros asociados y las restricciones que impiden eliminar la cuenta propia o dejar el sistema sin
+administradores activos.
+Durante estas actividades se destacará la importancia de respetar los permisos del sistema y proteger la
+información personal de los usuarios. Los ejercicios de eliminación se realizarán exclusivamente con cuentas
+de prueba en un entorno controlado.
+Finalmente, se presentarán situaciones prácticas que permitan reconocer las consecuencias de apro-
+bar o rechazar una solicitud profesional, modificar información o eliminar una cuenta, considerando las
+responsabilidades asociadas a la administración de la plataforma.
+Organización de las sesiones de capacitación
+Las actividades descritas se organizarán mediante sesiones prácticas adaptadas a las necesidades de cada
+tipo de usuario.
+La Tabla 8.1 presenta la distribución propuesta de las sesiones, sus contenidos, las duraciones estimadas,
+las metodologías de trabajo y los resultados de aprendizaje esperados.
+Tabla 8.1: Plan de capacitación propuesto por rol
+Fase y participantes
+Contenidos y metodología
+Duración
+Resultado esperado
+Orientación
+Cada rol, por separado.
+Acceso, inicio de sesión, recuperación y cambio
+de contraseña, navegación, selección del tema
+visual y alcance de los permisos.
+Metodología: demostración y recorrido guiado.
+30 min
+Identificar las formas de acceso,
+configuración y funciones
+correspondientes a cada rol.
+Uso del sistema: clientes
+Clientes.
+Catálogo de barberos, búsqueda por proximidad,
+perfiles, servicios, disponibilidad, reservas,
+cancelaciones, confirmación de atención, reseñas,
+notificaciones y mensajería.
+Metodología: ejercicio con datos de prueba.
+70 min
+Completar una reserva de
+prueba, consultar su estado y
+evaluar una atención de prueba
+que cumpla las condiciones.
+Perfil y servicios
+Barberos aprobados.
+Configuración del perfil profesional, lugar de
+trabajo, ubicación geográfica, datos bancarios y
+administración de servicios.
+Metodología: demostración y edición guiada.
+55 min
+Mantener actualizados los datos
+del perfil, la ubicación del
+establecimiento y los servicios.
+Agenda profesional
+Barberos aprobados.
+Disponibilidad semanal, duración de bloques,
+bloqueos de agenda, calendario, estados de
+reservas, estadísticas, notificaciones y
+calificaciones.
+Metodología: ejercicios de agenda y reservas.
+75 min
+Publicar horarios de atención,
+gestionar citas de prueba y
+consultar evaluaciones recibidas.
+Administración
+Administradores.
+Gestión de usuarios, revisión de solicitudes
+profesionales, aprobación, rechazo, edición,
+eliminación permanente de cuentas y restricciones
+de acceso.
+Metodología: casos guiados en un entorno de
+prueba.
+55 min
+Resolver solicitudes, administrar
+cuentas de prueba y reconocer
+las consecuencias de su
+eliminación.
+Comprobación final
+Cada rol, por separado.
+Repetición de tareas principales y revisión de las
+dificultades detectadas durante la capacitación.
+Metodología: lista de verificación y observación.
+30 min
+Registrar las tareas completadas
+y las dudas para mejorar el plan
+de capacitación.

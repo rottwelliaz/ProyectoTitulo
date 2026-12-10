@@ -1,0 +1,61 @@
+Apéndice C
+Funcionalidades y Endpoints del Sistema
+El presente anexo reúne los principales endpoints de la API REST de Conce Barber Club, utilizados para
+establecer la comunicación entre el frontend y el backend.
+Estas rutas permiten realizar operaciones relacionadas con la autenticación, administración de usuarios,
+gestión de servicios, disponibilidad de horarios, reservas, confirmación de atención, reseñas, geolocalización,
+mensajería interna, estadísticas y funciones administrativas.
+La API está desarrollada mediante Node.js y Express, utilizando solicitudes HTTP para recibir y procesar
+las operaciones realizadas desde la interfaz del sistema.
+Según la funcionalidad solicitada, las rutas pueden ser públicas o requerir autenticación y permisos
+específicos.
+La Tabla C.1 presenta las principales funcionalidades disponibles, sus respectivos métodos y rutas HTTP,
+y los usuarios autorizados para utilizarlas.
+En determinados casos, el acceso también depende de que el usuario sea propietario de la información
+solicitada o de que se cumplan las condiciones establecidas para la operación.
+Tabla C.1: Principales endpoints del backend de Conce Barber Club
+Funcionalidad
+Método y endpoint
+Acceso
+Registrar usuario
+POST /api/usuarios
+Público.
+Iniciar sesión
+POST /api/auth/login
+Público.
+Solicitar enlace de recuperación
+POST /api/auth/forgot-password
+Público.
+Restablecer contraseña
+POST /api/auth/reset-password
+Público, con token válido.
+Consultar perfil propio
+GET /api/auth/me
+Autenticado.
+Actualizar perfil propio
+PUT /api/auth/me
+Autenticado.
+Cambiar contraseña propia
+PUT /api/auth/me/password
+Autenticado.
+Actualizar fotografía
+PUT /api/auth/me/photo
+Cliente o barbero.
+Configurar comprobante de reserva
+PUT /api/auth/me/booking-settings
+Barbero.
+Solicitar perfil profesional
+POST /api/usuarios/solicitud-profesional
+Cliente.
+Consultar solicitud profesional
+GET /api/usuarios/solicitud-profesional
+Autenticado.
+Consultar catálogo de profesionales y
+apoyar la búsqueda por proximidad
+GET /api/usuarios?rol=barbero
+Público, para barberos
+aprobados y activos.
+Consultar perfil público
+GET /api/usuarios/barberos/:barberoId/perfil
+Público.
+126

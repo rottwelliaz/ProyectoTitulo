@@ -1,0 +1,35 @@
+Referencias
+AgendaPro. Planes para Chile. a. Disponible en: https://agendapro.com/cl/planes. Consultado el 2 de
+diciembre de 2026.
+AgendaPro. Sistema de reservas online. b. Disponible en: https://agendapro.com/cl/reservas-online.
+Consultado el 2 de diciembre de 2026.
+Felipe Sebastián Alarcón Villalobos y Valentina Paz Barrera Lagos. Prototipo de carnet virtual para consultorio
+de especialidades. 2021. Memoria de Ingeniería Civil en Informática. Universidad del Bío-Bío. Repositorio
+Ciencia Abierta: https://repositorio.ubiobio.cl/handle/123456789/14355. Consultado el 2 de diciembre de
+2026.
+Jordan Matías Arteaga Sandoval y Geraldine Alejandra Bustos Torres. Sistema web para la reserva de citas y
+administración de fichas dentales para la Clínica dental El Roble, Chillán. 2014. Memoria de Ingeniería
+Civil en Informática. Universidad del Bío-Bío. Identificador institucional: http://repobib.ubiobio.cl/jspui/h
+andle/123456789/586. Copia pública consultada: https://es.scribd.com/document/957383631/. Consultado
+el 2 de diciembre de 2026; el enlace institucional no se encontraba accesible.
+Astro. Getting started. Disponible en: https://docs.astro.build/en/getting-started/. Consultado el 18 de octubre
+de 2026.
+bcrypt.js. bcrypt.js: JavaScript Password Hashing Library. Disponible en: https://github.com/dcodeIO/bcrypt.
+js. Consultado el 11 de noviembre de 2026.
+Booksy. Funciones de Booksy. a. Disponible en: https://biz.booksy.com/es-es/funcionalidades. Consultado
+el 2 de diciembre de 2026.
+Booksy. Tarifas de Booksy (España). b. Disponible en: https://biz.booksy.com/es-es/precios. Consultado el 2
+de diciembre de 2026.
+Docker. Docker Compose documentation. Disponible en: https://docs.docker.com/compose/. Consultado el
+18 de octubre de 2026.
+Doctoralia. Encuentra especialista y pide cita médica. Disponible en: https://www.doctoralia.cl/. Consultado
+el 2 de diciembre de 2026.
+Eddy Barber. Catálogo de servicios y reservas. Disponible en: https://eddyjesus.setmore.com/. Consultado el
+2 de diciembre de 2026.
+Encuadrado. Directorio de especialistas. Disponible en: https://encuadrado.com/especialidades/. Consultado
+el 2 de diciembre de 2026.
+Estilo Concepción. Catálogo de servicios y reservas. Disponible en: https://estiloconcepcion.setmore.com/.
+Consultado el 2 de diciembre de 2026.
+Express. Routing. Disponible en: https://expressjs.com/en/guide/routing/. Consultado el 18 de octubre de
+2026.
+117

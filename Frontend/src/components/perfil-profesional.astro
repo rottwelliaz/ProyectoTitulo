@@ -4,7 +4,6 @@ import ProfessionalCalendar from './calendar/ProfessionalCalendar';
 import BarberCalendar from './calendar/BarberCalendar';
 import ProfessionalServices from './ProfessionalServices';
 import ProfessionalProfileEditor from './ProfessionalProfileEditor';
-import ProfessionalStatistics from './ProfessionalStatistics';
 import BarberAppointments from './BarberAppointments';
 import SessionNav from './SessionNav.astro';
 import LocationPicker from './LocationPicker.astro';
@@ -175,7 +174,6 @@ import {
         <button type="button" role="tab" id="tab-reservas" aria-controls="panel-reservas" data-pro-tab="reservas" aria-selected="false">Reservas</button>
         <button type="button" role="tab" id="tab-historial" aria-controls="panel-reservas" data-pro-tab="historial" aria-selected="false">Historial</button>
       </div>
-      <ProfessionalStatistics client:only="react" />
       <div id="panel-calendario" class="pro-tab-panel" role="tabpanel" aria-labelledby="tab-calendario" data-pro-tab-panel="calendario">
         <ProfessionalCalendar client:only="react" />
       </div>
@@ -238,7 +236,7 @@ import {
     'mi-perfil': ['Mi perfil', 'Tu información profesional'],
     'mi-negocio': ['Mi negocio', 'Establecimiento y datos bancarios'],
     organizacion: ['Organización', 'Semana laboral y servicios'],
-    'mis-citas': ['Mis citas', 'Reservas, calendario, historial y estadísticas'],
+    'mis-citas': ['Mis citas', 'Calendario, bloqueos, reservas e historial de citas'],
     'configuracion-reservas': ['Datos de pago', 'Preferencias de reservas'],
   };
   const aliases: Record<string, [string, string?]> = {

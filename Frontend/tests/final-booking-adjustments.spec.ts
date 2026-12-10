@@ -1,3 +1,4 @@
+import { fileURLToPath } from 'node:url';
 import { test, expect } from '@playwright/test';
 import { bookingAvailability } from './booking-fixture';
 import { qualityFixture } from './quality-fixture';
@@ -14,7 +15,7 @@ for (const theme of ['light', 'dark']) {
       await page.route('**/api/**', async route => {
         const url = new URL(route.request().url()), path = url.pathname;
         if (path.endsWith('/auth/me')) return route.fulfill({ json: { id: 1, rol: 'cliente', nombre: 'Cliente' } });
-        if (path.endsWith('/citas/barberos')) return route.fulfill({ json: [{ id: 10, usuario: { nombre: 'Barbero' }, requiereComprobante: payment !== 'optional', servicios: [
+        if (path.endsWith('/citas/barberos')) return route.fulfill({ json: [{ id: 10, usuario: { nombre: 'Barbero' }, lugarTrabajo: { nombre_barberia: 'Club' }, requiereComprobante: payment !== 'optional', servicios: [
           { id: 'cut', nombre_servicio: 'Corte', precio: 10000 }, { id: 'beard', nombre_servicio: 'Barba', precio: 7000 },
         ] }] });
         if (path.includes('/citas/disponibilidad/')) return route.fulfill({ json: bookingAvailability(url.searchParams, [{ id: 'slot', fecha_hora: '2035-01-15T13:00:00Z' }]) });
@@ -49,7 +50,7 @@ for (const theme of ['light', 'dark']) {
       } else {
         if (payment === 'complete') {
           await expect(page.locator('.booking-proof-field input')).toBeVisible();
-          await page.locator('.booking-proof-field input').setInputFiles('tests/fixtures/profile.png');
+          await page.locator('.booking-proof-field input').setInputFiles(fileURLToPath(new URL('./fixtures/profile.png', import.meta.url)));
         }
         await expect(confirm).toBeEnabled();
         await expect(page.locator('.swal2-popup')).toHaveCount(0);

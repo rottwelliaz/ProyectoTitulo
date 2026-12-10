@@ -1,3 +1,4 @@
+import { statisticsFixture } from './statistics-fixture';
 import { test, expect, type Page } from '@playwright/test';
 import AxeBuilder from '@axe-core/playwright';
 import { qualityFixture, ready } from './quality-fixture';
@@ -23,7 +24,7 @@ async function fixture(page: Page, theme = 'original') {
   await page.route('**/api/profesional/**', route => {
     const request = route.request(), url = new URL(request.url()), path = url.pathname;
     state.requests.push(path + url.search);
-    if (path.endsWith('/estadisticas')) return route.fulfill({ json: url.searchParams.get('desde') === '2030-02-01' ? { total: 0, estados: Object.fromEntries(Object.keys(stats.estados).map(k => [k, 0])) } : stats });
+    if (path.endsWith('/estadisticas')) return route.fulfill({ json: statisticsFixture(url.searchParams.get('desde') === '2030-02-01' ? { total: 0, estados: { pendiente: 0, confirmada: 0, finalizada: 0, cancelada: 0, rechazada: 0, inasistencia: 0 } } : stats) });
     if (path.endsWith('/calendario')) return route.fulfill({ json: {
       citas: [...appointments, { ...appointments[0], id: 'one', fecha_hora: at('2030-01-09', 660), fin: at('2030-01-09', 690), estado: 'confirmada' },
         { ...appointments[0], id: 'cancelled', estado: 'cancelada' }],
@@ -90,22 +91,15 @@ for (const theme of ['original', 'light', 'dark']) for (const width of [1920, 13
     expect(colors[0]).not.toBe(colors[3]);
     expect(new Set(colors).size).toBe(7);
     expect(await page.locator('.professional-event').evaluateAll(nodes => nodes.every(el => getComputedStyle(el).borderLeftColor === getComputedStyle(el.querySelector('strong')!).color))).toBe(true);
-    const summary = page.locator('.professional-stat-details > summary');
-    await expect(summary).toContainText('Total de citas24');
-    await summary.focus();
-    await page.keyboard.press('Enter');
-    await expect(page.locator('.professional-stat-grid')).toBeVisible();
-    await expect(page.locator('.professional-stat-grid .pro-stat-card')).toHaveCount(7);
-    await expect(page.locator('.pro-stat-card.is-finalizada strong')).toHaveText('3');
-    await expect(page.locator('.pro-stat-card.is-cancelada strong')).toHaveText('1');
+    await expect(page.locator('.professional-statistics')).toHaveCount(0);
+    expect(state.requests.some(path => path.includes('/estadisticas'))).toBe(false);
     // The daily view exposes the same entries without horizontal clipping during the scan.
     await page.getByLabel('Vista del calendario', { exact: true }).selectOption('dia');
     await page.getByLabel('Fecha del calendario', { exact: true }).fill('2030-01-07');
     await expect(days).toHaveCount(1);
     await page.evaluate(() => window.scrollTo({ top: 0, behavior: 'instant' }));
-    const scan = await new AxeBuilder({ page }).include('#agenda-profesional').include('.professional-statistics').withTags(['wcag2a', 'wcag2aa', 'wcag21aa']).analyze();
+    const scan = await new AxeBuilder({ page }).include('#agenda-profesional').withTags(['wcag2a', 'wcag2aa', 'wcag21aa']).analyze();
     expect(scan.violations).toEqual([]);
-    await summary.click();
     await page.getByLabel('Vista del calendario', { exact: true }).selectOption('semana');
     await expect(days).toHaveCount(7);
     await page.locator('.professional-calendar-scroll').evaluate(el => { el.scrollLeft = 0; });
@@ -168,10 +162,14 @@ test('navegar fechas, vistas y filtros estadísticos mantiene las consultas exis
   await page.getByRole('button', { name: 'Ir a hoy', exact: true }).click();
   await page.getByLabel('Vista del calendario', { exact: true }).selectOption('dia');
   await expect(page.locator('.professional-calendar-day')).toHaveCount(1);
+  await expect(page.locator('.professional-statistics')).toHaveCount(0);
+  expect(state.requests.some(path => path.includes('/estadisticas'))).toBe(false);
+  await page.getByRole('link', { name: 'Estadísticas', exact: true }).click();
   const statsPanel = page.locator('.professional-statistics');
+  await statsPanel.getByLabel('Período', { exact: true }).selectOption('personalizado');
   await statsPanel.getByLabel('Desde', { exact: true }).fill('2030-02-01');
   await statsPanel.getByLabel('Hasta', { exact: true }).fill('2030-02-28');
-  await statsPanel.getByRole('button', { name: 'Consultar estadísticas', exact: true }).click();
+
   await expect(statsPanel.locator('.professional-stat-details > summary strong')).toHaveText('0');
   expect(state.requests).toContain('/api/profesional/estadisticas?desde=2030-02-01&hasta=2030-02-28');
   expect(state.writes).toHaveLength(0);

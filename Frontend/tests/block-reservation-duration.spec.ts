@@ -12,7 +12,7 @@ for (const minutes of [30, 45, 60]) test(`reserva de ${minutes}: mismo bloque pa
   await page.route('**/api/**', async route => {
     const path = new URL(route.request().url()).pathname;
     if (path.endsWith('/auth/me')) return route.fulfill({ json: { id: 3, rol: 'cliente', nombre: 'Cliente', fecha_creacion: at(480) } });
-    if (path.endsWith('/citas/barberos')) return route.fulfill({ json: [{ id: 10, usuario: { nombre: 'Barbero' }, requiereComprobante: false,
+    if (path.endsWith('/citas/barberos')) return route.fulfill({ json: [{ id: 10, usuario: { nombre: 'Barbero' }, lugarTrabajo: { nombre_barberia: 'Club', direccion: 'Concepción' }, requiereComprobante: false,
       servicios: [{ id: 'cut', nombre_servicio: 'Corte', precio: 10000 }, { id: 'beard', nombre_servicio: 'Barba', precio: 7000 }] }] });
     if (path.includes('/citas/disponibilidad/')) return route.fulfill({ json: {
       citas: [...(!reserved ? [{ id: 'first', fecha_hora: start, disponibleHasta: end }] : []), { id: 'next', fecha_hora: end, disponibleHasta: nextEnd }],
@@ -25,8 +25,7 @@ for (const minutes of [30, 45, 60]) test(`reserva de ${minutes}: mismo bloque pa
     if (path.endsWith('/cliente/mias')) return fulfillDataTable(route, { json: [{ id: 'appointment', fecha_hora: start, duracionReservada: minutes, estado: 'confirmada', servicio: { nombre_servicio: 'Barba', precio: 7000 }, barbero: { usuario: { nombre: 'Barbero' } } }] });
     return route.fulfill({ json: [] });
   });
-  await page.goto('/booking');
-  await page.locator('.booking-barber-card').click();
+  await page.goto('/booking?barbero=10');
   await expect(page.locator('.booking-service-card')).toHaveCount(2);
   await expect(page.locator('.booking-service-card em')).toHaveCount(0);
   await page.getByRole('button', { name: /lunes, 15 de enero, 10:30: Disponible/ }).click();

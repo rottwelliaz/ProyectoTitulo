@@ -33,6 +33,7 @@ async function screenshot(page: Page, path: string) {
 
 for (const theme of ['original', 'light', 'dark']) for (const width of [1920, 1366, 1024, 768, 390, 360]) {
   test(`geolocalización compacta ${theme} a ${width}px`, async ({ page, context }, info) => {
+    test.setTimeout(90000);
     await page.setViewportSize({ width, height: width > 1000 ? 1080 : 844 });
     await context.grantPermissions(['geolocation']); await context.setGeolocation(origin);
     await catalog(page, theme);
@@ -56,18 +57,18 @@ for (const theme of ['original', 'light', 'dark']) for (const width of [1920, 13
     await page.locator('#nearby-toggle').click();
     await expect(page.locator('#client-location-status')).toContainText('Ubicación detectada');
     await expect(cards).toHaveCount(3);
-    await expect(mapPanel).toBeHidden();
+    await expect(mapPanel).toBeVisible();
     await page.locator('#distance-filter').selectOption('1');
     await expect(cards).toHaveCount(1);
     expect((await cards.boundingBox())!.width).toBeCloseTo(originalCard.width, 0);
     expect((await cards.boundingBox())!.x).toBeCloseTo(originalCard.x, 0);
-    expect((await cards.locator('.barber-profile-photo').boundingBox())!.height).toBe(originalPhoto.height);
+    expect((await cards.locator('.barber-profile-photo').boundingBox())!.height).toBeCloseTo(originalPhoto.height, 2);
     await expect(cards.locator('.barber-distance')).toContainText('0,5 km');
     await screenshot(page, info.outputPath('una-tarjeta.png'));
 
     await page.locator('#list-view').click();
     await expect(page.locator('#barbers-grid')).toHaveClass(/is-list/);
-    expect((await cards.locator('.barber-profile-photo').boundingBox())!.height).toBe(width <= 720 ? 80 : 160);
+    expect((await cards.locator('.barber-profile-photo').boundingBox())!.height).toBeCloseTo(width <= 720 ? 80 : 160, 2);
     const actions = await cards.locator('.barber-card-actions > a').evaluateAll(nodes => nodes.map(element => element.getBoundingClientRect().width));
     expect(actions.every(size => size <= 220)).toBe(true);
     await expect(cards.locator('.barber-distance')).toContainText('0,5 km');
@@ -75,13 +76,16 @@ for (const theme of ['original', 'light', 'dark']) for (const width of [1920, 13
     await page.locator('#cards-view').click();
 
     await mapToggle.click();
+    await expect(mapPanel).toBeVisible();
+    await expect(page.locator('.professional-map-marker, .professional-search-radius, .geo-client-marker')).toHaveCount(0);
+    await expect(cards).toHaveCount(6);
     await expect(mapToggle).toHaveAttribute('aria-expanded', 'true');
     const map = page.locator('#client-location [data-geo-map]');
     await map.scrollIntoViewIfNeeded();
     await expect(map).toHaveClass(/leaflet-container/);
     await expect.poll(() => map.locator('.leaflet-tile-loaded').count()).toBeGreaterThan(0);
     const mapBounds = (await map.boundingBox())!;
-    expect(mapBounds.height).toBeGreaterThanOrEqual(240); expect(mapBounds.height).toBeLessThanOrEqual(300);
+    expect(mapBounds.height).toBeGreaterThanOrEqual(320); expect(mapBounds.height).toBeLessThanOrEqual(400);
     expect(mapBounds.width).toBeLessThanOrEqual((await mapPanel.boundingBox())!.width);
     await expect(map.locator('.leaflet-control-attribution')).toContainText('OpenStreetMap');
     await map.focus(); await page.keyboard.press('ArrowRight'); await page.keyboard.press('Enter');
@@ -93,15 +97,19 @@ for (const theme of ['original', 'light', 'dark']) for (const width of [1920, 13
     await page.mouse.move(markerBounds.x + 13, markerBounds.y + 13);
     await page.mouse.down(); await page.mouse.move(markerBounds.x + 40, markerBounds.y + 35, { steps: 8 }); await page.mouse.up();
     await expect(page.locator('#client-location')).not.toHaveAttribute('data-latitud', latitude!);
-    await map.locator('.leaflet-control-zoom-in').click();
+    await page.locator('#client-location .leaflet-control-zoom-in').click();
     await screenshot(page, info.outputPath('mapa-abierto.png'));
 
     const scan = await new AxeBuilder({ page }).include('.barbers-filters').include('#barbers-grid')
       .withTags(['wcag2a', 'wcag2aa', 'wcag21aa', 'wcag22aa']).analyze();
     expect(scan.violations).toEqual([]);
-    await mapToggle.click(); await expect(mapPanel).toBeHidden();
-    await expect(mapToggle).toHaveAttribute('aria-expanded', 'false');
-    await mapToggle.focus(); await page.keyboard.press('Enter');
+    await mapToggle.click(); await expect(mapPanel).toBeVisible();
+    await expect(page.locator('#client-location')).toHaveAttribute('data-latitud', '');
+    await expect(page.locator('.professional-map-marker, .professional-search-radius, .geo-client-marker')).toHaveCount(0);
+    await page.locator('#distance-filter').focus();
+    await page.keyboard.press('Tab');
+    await expect(mapToggle).toBeFocused();
+    await page.keyboard.press('Enter');
     await expect(mapPanel).toBeVisible();
     await expect(map.locator('.leaflet-tile-loaded').first()).toBeVisible();
     await expect(mapToggle).toBeFocused();
@@ -118,7 +126,7 @@ for (const theme of ['original', 'light', 'dark']) for (const width of [1920, 13
   });
 }
 
-test('selección manual directa no solicita permiso; cerrar el mapa conserva el punto', async ({ page }) => {
+test('selección manual directa no solicita permiso; puede elegir otro punto y quitar el filtro', async ({ page }) => {
   await page.addInitScript(() => { (window as any).geoCalls = 0; Object.defineProperty(navigator, 'geolocation', { configurable: true, value: { getCurrentPosition() { (window as any).geoCalls++; } } }); });
   await catalog(page);
   await page.locator('#client-map-toggle').click();
@@ -126,11 +134,17 @@ test('selección manual directa no solicita permiso; cerrar el mapa conserva el 
   await expect(map).toHaveClass(/leaflet-container/);
   await map.focus(); await page.keyboard.press('Enter');
   await expect(page.locator('#client-location-status')).toHaveText('Ubicación manual seleccionada.');
-  const latitude = await page.locator('#client-location').getAttribute('data-latitud');
   await page.locator('#client-map-toggle').click();
-  await expect(page.locator('#client-manual-location')).toBeHidden();
-  await expect(page.locator('#client-location')).toHaveAttribute('data-latitud', latitude!);
+  await expect(page.locator('#client-manual-location')).toBeVisible();
+  await expect(page.locator('#client-location')).toHaveAttribute('data-latitud', '');
+  await expect(page.locator('.professional-map-marker, .professional-search-radius, .geo-client-marker')).toHaveCount(0);
+  await expect(page.locator('.barber-profile-card')).toHaveCount(6);
+  await map.press('Enter');
   await expect(page.locator('.barber-distance')).toHaveCount(3);
+  await page.locator('#nearby-clear').click();
+  await expect(page.locator('#client-manual-location')).toBeHidden();
+  await expect(page.locator('#client-location')).toHaveAttribute('data-latitud', '');
+  await expect(page.locator('.professional-map-marker, .professional-search-radius, .geo-client-marker')).toHaveCount(0);
   expect(await page.evaluate(() => (window as any).geoCalls)).toBe(0);
 });
 

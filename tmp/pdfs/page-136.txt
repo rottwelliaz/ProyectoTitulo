@@ -1,0 +1,122 @@
+Apéndice C. Funcionalidades y Endpoints del Sistema
+127
+Funcionalidad
+Método y endpoint
+Acceso
+Consultar disponibilidad pública
+GET /api/usuarios/barberos/:
+barberoId/disponibilidad
+Público.
+Actualizar perfil profesional
+PUT /api/profesional/perfil
+Barbero.
+Consultar servicios
+GET /api/servicios
+Barbero o administrador.
+Registrar servicio
+POST /api/servicios
+Barbero.
+Modificar servicio
+PUT /api/servicios/:id
+Barbero.
+Desactivar servicio
+DELETE /api/servicios/:id
+Barbero o administrador.
+Consultar lugares de trabajo
+GET /api/lugartrabajo
+Barbero o administrador.
+Buscar dirección y coordenadas
+POST /api/lugartrabajo/buscar-direccion
+Barbero o administrador.
+Obtener dirección desde coordenadas
+POST /api/lugartrabajo/direccion
+Barbero o administrador.
+Registrar lugar de trabajo
+POST /api/lugartrabajo
+Barbero o administrador.
+Configurar disponibilidad semanal
+PUT /api/citas/disponibilidad/semana
+Barbero.
+Registrar bloqueo de agenda
+POST /api/profesional/bloqueos
+Barbero.
+Eliminar bloqueo de agenda
+DELETE /api/profesional/bloqueos/:id
+Barbero.
+Consultar disponibilidad para reservar
+GET /api/citas/disponibilidad/:barberoId
+Autenticado.
+Consultar citas del cliente
+GET /api/citas/cliente/mias
+Cliente.
+Registrar reserva
+PATCH /api/citas/:id/agendar
+Cliente.
+Consultar datos de transferencia
+POST /api/citas/:id/pago
+Cliente autorizado.
+Cancelar reserva
+PATCH /api/citas/cliente/:id/cancelar
+Cliente.
+Consultar citas profesionales
+GET /api/citas/mias
+Barbero.
+Consultar calendario profesional
+GET /api/citas/agenda-reservas
+Barbero.
+Modificar estado de cita
+PATCH /api/citas/:id/estado
+Según rol, estado y
+permisos.
+Consultar historial de cita
+GET /api/citas/:id/historial
+Usuario autorizado.
+Consultar citas evaluadas
+GET /api/citas/cliente/resenas
+Cliente.
+Consultar atención y evaluación propia GET /api/citas/:id/resena
+Cliente autorizado.
+Confirmar atención recibida
+POST /api/citas/:id/asistencia
+Cliente autorizado.
+Registrar una evaluación
+POST /api/citas/:id/resena
+Cliente autorizado.
+Consultar reseñas públicas
+GET /api/usuarios/barberos/:barberoId/resenas
+Público.
+Consultar calificaciones de
+profesionales
+GET /api/usuarios/barberos/calificaciones
+Público.
+Consultar panel administrativo
+GET /api/usuarios/admin/dashboard
+Administrador.
+Consultar solicitudes pendientes
+GET /api/usuarios/barberos/pendientes
+Administrador.
+Aprobar solicitud profesional
+PATCH /api/usuarios/:id/aprobar-barbero
+Administrador.
+Rechazar solicitud profesional
+PATCH /api/usuarios/:id/rechazar-barbero
+Administrador.
+Editar cuenta de usuario
+PUT /api/usuarios/:id
+Administrador.
+Eliminar permanentemente una cuenta
+de usuario
+DELETE /api/usuarios/:id
+Administrador.
+Crear o recuperar conversación
+POST /api/conversations
+Cliente autorizado.
+Consultar conversaciones
+GET /api/conversations
+Cliente o barbero.
+Consultar mensajes
+GET /api/conversations/:id/messages
+Participantes autorizados.
+Enviar mensaje
+POST /api/conversations/:id/messages
+Participantes autorizados.

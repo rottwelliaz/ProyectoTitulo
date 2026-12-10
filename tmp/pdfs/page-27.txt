@@ -1,0 +1,74 @@
+Capítulo 3. Especificación de Requerimientos – Producto de Software
+18
+ID
+Módulo
+El sistema debe
+RF_37
+Administración
+El administrador debe poder eliminar una cuenta mediante confirmación explícita
+en el panel. El sistema debe eliminar sus datos asociados conforme a las relacio-
+nes implementadas, dentro de una transacción, e impedir la eliminación de la
+propia cuenta administrativa o del último administrador activo.
+3.5.
+Requerimientos No Funcionales
+Tabla 3.3: Requerimientos no funcionales del software
+ID
+Atributo
+Especificación
+RNF_01
+Usabilidad
+El sistema debe proporcionar una interfaz organizada según el rol del usuario, con
+formularios identificables, instrucciones visibles y mensajes de validación que
+faciliten la realización de las principales operaciones de la plataforma.
+RNF_02
+Adaptabilidad
+Las páginas deben visualizarse correctamente en pantallas móviles y de escritorio
+desde 360 px de ancho.
+RNF_03
+Rendimiento
+El sistema debe disponer de mecanismos de medición que permitan evaluar los
+tiempos de respuesta de las operaciones principales, utilizando pruebas locales
+con condiciones de ejecución definidas y resultados registrados.
+RNF_04
+Seguridad
+Las contraseñas deben almacenarse mediante hash seguro y las rutas privadas
+deben verificar autenticación y autorización.
+RNF_05
+Privacidad
+El sistema debe restringir el acceso a los datos personales y bancarios según los
+permisos de cada usuario. La información bancaria de los profesionales podrá
+mostrarse únicamente durante los procesos autorizados de reserva, sin exponerse
+en los perfiles públicos.
+RNF_06
+Integridad
+El sistema debe validar los intervalos de disponibilidad y utilizar operaciones
+transaccionales para evitar que dos reservas activas ocupen simultáneamente un
+mismo horario de atención de un profesional.
+RNF_07
+Disponibilidad
+El sistema debe disponer de mecanismos para reiniciar sus servicios y mantener
+la persistencia de la información almacenada en PostgreSQL, mediante una confi-
+guración que permita conservar los datos independientemente del reinicio de los
+contenedores.
+RNF_08
+Compatibilidad
+El sistema debe permitir la ejecución de sus principales funcionalidades en ver-
+siones recientes de Google Chrome, considerando una interfaz adaptable para su
+utilización desde computadores y dispositivos móviles.
+RNF_09
+Mantenibilidad
+El código debe organizarse por módulos, utilizar control de versiones y mantener
+variables de configuración fuera del código fuente.
+RNF_10
+Escalabilidad
+La arquitectura debe permitir separar frontend, API y base de datos sin modificar
+la lógica funcional.
+RNF_11
+Accesibilidad
+Los elementos interactivos deben presentar contraste suficiente, etiquetas y nave-
+gación mediante teclado en las funciones principales.
+RNF_12
+Respaldo
+El sistema debe disponer de procedimientos y scripts que permitan generar respal-
+dos de la base de datos PostgreSQL y realizar operaciones de restauración en un
+entorno aislado.

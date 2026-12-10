@@ -1,0 +1,74 @@
+Capítulo 7. Desarrollo del Trabajo
+105
+restricciones de acceso a la información y la prevención de citas superpuestas. También se verificaron la
+recuperación de contraseña, las notificaciones mediante un transporte controlado y las condiciones necesarias
+para registrar una reseña.
+7.5.2.
+Pruebas del Frontend
+Las pruebas del frontend se realizaron mediante Playwright en Chromium, Firefox y WebKit. Se evaluaron
+la navegación, los formularios, el catálogo de profesionales, la búsqueda por proximidad, el proceso de reserva,
+el calendario, la gestión de perfiles, la mensajería, las reseñas, el panel administrativo y los temas visuales.
+También se incluyeron comprobaciones de diseño adaptable y accesibilidad automatizada.
+La batería reúne 908 casos distintos: 901 de interfaz y siete de funciones del frontend que se ejecutan sin
+abrir un navegador. Cada caso se contabilizó una vez por proyecto de Playwright, por lo que se obtuvieron
+2.724 ejecuciones consolidadas. Las pruebas de interfaz utilizan respuestas controladas de la API; los
+recorridos con persistencia real están incluidos en las pruebas del backend.
+Tabla 7.5: Resultados de las pruebas del frontend por proyecto de Playwright
+Proyecto
+Ejecuciones
+Aprobadas
+Fallidas
+Chromium
+908
+908
+0
+Firefox
+908
+908
+0
+WebKit
+908
+908
+0
+Total
+2.724
+2.724
+0
+Los resultados permiten comprobar el comportamiento de las interfaces evaluadas en los tres motores de
+navegación. Durante el estudio se realizaron ajustes relacionados con la carga de componentes, el foco de
+los formularios, la navegación y la interacción con el mapa. Se volvieron a ejecutar los casos afectados para
+comprobar las correcciones.
+7.5.3.
+Resultados generales
+La Tabla 7.6 resume los resultados de ambos grupos. El total corresponde a 1.261 casos distintos y 3.077
+ejecuciones, considerando los tres proyectos de Playwright. El porcentaje se calculó dividiendo las ejecuciones
+aprobadas por el total de ejecuciones de la batería consolidada.
+Tabla 7.6: Resumen de las pruebas del 5 de diciembre de 2026
+Grupo
+Casos
+Ejec.
+Aprob.
+Fallidas
+Aprobación
+Backend
+353
+353
+353
+0
+100 %
+Frontend
+908
+2.724
+2.724
+0
+100 %
+Total
+1.261
+3.077
+3.077
+0
+100 %
+La batería consolidada no registra casos omitidos ni pendientes de ejecución. Durante la verificación se
+consolidaron pruebas repetidas y se corrigieron incidencias del software y de las pruebas. El resultado final
+reúne el último resultado registrado de cada caso y proyecto después de las reejecuciones; no corresponde a
+una única pasada completa.

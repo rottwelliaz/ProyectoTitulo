@@ -1,0 +1,61 @@
+Capítulo 7. Desarrollo del Trabajo
+104
+Otro aspecto importante fue la seguridad y protección de los datos. Durante el desarrollo se incorporaron
+mecanismos de autenticación y autorización para controlar el acceso a las distintas funcionalidades según el
+rol de cada usuario. Asimismo, se implementó la conservación de información relevante de las reservas, como
+el nombre y precio del servicio contratado y la duración del bloque reservado, evitando que modificaciones
+posteriores en el catálogo alteren los datos registrados en citas anteriores.
+Las pruebas de presentación, accesibilidad y compatibilidad entre navegadores orientaron modificaciones
+en los componentes y estilos de la aplicación. La Sección 7.5 presenta los resultados de la verificación del
+backend y frontend.
+La experiencia de desarrollo permitió identificar prioridades para el mantenimiento, la ampliación de las
+pruebas y la preparación del entorno productivo, desarrolladas en el apartado de trabajo futuro.
+La integración progresiva de los módulos permitió consolidar una plataforma de servicios y reservas con
+una estructura organizada para su mantenimiento y evolución.
+7.5.
+Verificación y pruebas del sistema
+El 5 de diciembre de 2026 se realizó una verificación de Conce Barber Club para comprobar el funciona-
+miento de las funcionalidades de la versión actual del sistema. Las pruebas se organizaron en dos grupos:
+backend y frontend. El primero se centró en las reglas de negocio, las solicitudes a la API y la persistencia de
+los datos; el segundo, en las interfaces y las acciones que realizan los usuarios.
+Las pruebas se realizaron en Windows, con Node.js 22.17.0, PostgreSQL 17.5, Astro 3.6.5 y Playwright
+1.64.0. Se utilizaron cuentas y datos ficticios, bases de datos aisladas y un transporte de correo controlado. Los
+resultados se obtuvieron del informe técnico y de la matriz de ejecuciones del estudio de pruebas realizado
+sobre el proyecto de software. Estos registros se conservan por separado del presente informe.
+7.5.1.
+Pruebas del Backend
+Las pruebas del backend comprobaron las operaciones que procesa el servidor y las reglas que deben
+respetarse al registrar o modificar información. Se revisaron el acceso de usuarios, los permisos por rol, los
+perfiles profesionales, los servicios, la disponibilidad, las reservas, la mensajería, las notificaciones, las reseñas
+y la administración de cuentas.
+Se utilizaron pruebas unitarias con dependencias controladas, pruebas HTTP con datos simulados, pruebas
+de integración con PostgreSQL y recorridos de extremo a extremo que conectan el navegador, la API y la
+base de datos. Estos últimos se contabilizaron dentro del backend para evitar duplicarlos en las pruebas del
+frontend.
+Tabla 7.4: Resultados de las pruebas del backend
+Tipo de prueba
+Casos
+Aprobadas
+Fallidas
+Unitarias
+143
+143
+0
+API HTTP con datos simulados
+27
+27
+0
+Integración con PostgreSQL
+171
+171
+0
+Extremo a extremo con PostgreSQL
+12
+12
+0
+Total
+353
+353
+0
+Los 353 casos del backend obtuvieron un resultado satisfactorio en la verificación consolidada. Las
+pruebas con PostgreSQL permitieron comprobar, entre otros aspectos, la persistencia de las reservas, las

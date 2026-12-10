@@ -18,7 +18,7 @@ for (const theme of ['original', 'light', 'dark']) {
       expect(appointmentRequests).toHaveLength(0);
 
       const nav = page.locator('.profile-nav');
-      await expect(nav.getByRole('link')).toHaveText(['Perfil', 'Ver barberos', 'Reservar hora', 'Mis citas', 'Configuración', 'Mensajes']);
+      await expect(nav.getByRole('link')).toHaveText(['Perfil', 'Ver barberos', 'Mis citas', 'Configuración', 'Mensajes']);
       await nav.getByRole('link', { name: 'Mis citas', exact: true }).click();
       await expect(page).toHaveURL(/\/mis-citas\/?$/);
       await expect(page.getByRole('heading', { name: 'Mis citas', exact: true, level: 1 })).toBeVisible();
@@ -35,7 +35,7 @@ for (const theme of ['original', 'light', 'dark']) {
       await expect(page.locator('#client-appointments-list .dt-info')).toContainText('de 0 registros');
       await page.screenshot({ path: info.outputPath('mis-citas.png'), fullPage: true });
       await page.getByRole('link', { name: 'Reservar otra hora', exact: true }).click();
-      await expect(page).toHaveURL(/\/booking\/?$/);
+      await expect(page).toHaveURL(/\/barberos\/?$/);
 
       await ready(page, '/mis-citas');
       await page.locator('.profile-nav').getByRole('link', { name: 'Perfil', exact: true }).click();
@@ -83,7 +83,7 @@ for (const theme of ['original', 'light', 'dark']) {
       const cards = page.locator('.client-appointment-item');
       await expect(cards).toHaveCount(appointments.length);
       await expect(page.locator('.client-appointment-cancel')).toHaveCount(2);
-      await expect(page.getByRole('link', { name: 'Confirmar atención', exact: true })).toHaveCount(2);
+      await expect(page.getByRole('link', { name: 'Reseña', exact: true })).toHaveCount(2);
       await expect(page.locator('.client-appointment-reviewed')).toHaveText('✓ Reseña enviada');
       await expect(page.locator('a[href="/resena?cita=reviewed"], a[href="/resena?cita=no-duration"], a[href="/resena?cita=cancelled"]')).toHaveCount(0);
       await expect(page.locator('.client-appointment-status')).toHaveCount(appointments.length);
@@ -103,14 +103,17 @@ for (const theme of ['original', 'light', 'dark']) {
       }));
       expect(geometry.every(card => card.contained && card.statusFirst)).toBe(true);
       expect(Math.max(...geometry.map(card => card.statusWidth)) - Math.min(...geometry.map(card => card.statusWidth))).toBeLessThan(1);
-      expect(Math.max(...geometry.map(card => card.height)) - Math.min(...geometry.map(card => card.height))).toBeLessThanOrEqual(52);
+      const heights = geometry.map(card => card.height);
+      const heightSpread = Math.max(...heights) - Math.min(...heights);
+      // A DOMRect subtraction can carry floating-point noise below a thousandth of a CSS pixel.
+      expect(Number(heightSpread.toFixed(3))).toBeLessThanOrEqual(52);
       if (width > 1000) expect(Math.max(...geometry.map(card => card.right)) - Math.min(...geometry.map(card => card.right))).toBeLessThan(1);
       expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
 
-      const review = page.getByRole('link', { name: 'Confirmar atención', exact: true }).first();
+      const review = page.getByRole('link', { name: 'Reseña', exact: true }).first();
       await review.focus();
       await page.keyboard.press('Tab');
-      await expect(page.getByRole('link', { name: 'Confirmar atención', exact: true }).last()).toBeFocused();
+      await expect(page.getByRole('link', { name: 'Reseña', exact: true }).last()).toBeFocused();
       expect(await review.evaluate(element => element.getBoundingClientRect().height)).toBeGreaterThanOrEqual(44);
       await review.focus();
       expect(await review.evaluate(element => getComputedStyle(element).outlineStyle)).not.toBe('none');

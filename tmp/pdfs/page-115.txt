@@ -1,0 +1,6 @@
+Capítulo 7. Desarrollo del Trabajo
+106
+El 100 % de aprobación refleja los resultados de los escenarios incluidos en el estudio. Esta verificación
+respalda el funcionamiento de los módulos evaluados y no equivale a una validación de todas las condiciones
+posibles de uso en producción. La evaluación con usuarios reales y las comprobaciones del entorno productivo
+se consideran actividades posteriores a esta etapa.

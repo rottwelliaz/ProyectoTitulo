@@ -234,7 +234,7 @@ test(`${role} cambia desde Mi Perfil y vuelve a iniciar sesión en el navegador 
 }, async () => {
   const { chromium } = require('../../Frontend/node_modules/@playwright/test');
   const user = await account(role), before = await stored(user);
-  const browser = await chromium.launch({ channel: 'chrome', headless: true });
+  const browser = await chromium.launch();
   const page = await browser.newPage({ viewport: { width: 390, height: 844 } });
   try {
     await page.route('**/api/**', async route => {
@@ -252,9 +252,13 @@ test(`${role} cambia desde Mi Perfil y vuelve a iniciar sesión en el navegador 
     await page.getByLabel('Nueva contraseña', { exact: true }).fill(newPassword);
     await page.getByLabel('Confirmar nueva contraseña', { exact: true }).fill(newPassword);
     await page.getByRole('button', { name: 'Guardar nueva contraseña' }).click();
-    await expect(page.locator('#password-change-message')).toContainText('actualizada correctamente');
+    const notice = page.locator('.cbc-notification.swal2-icon-success');
+    await expect(notice).toContainText('Contraseña actualizada correctamente');
+    await notice.getByRole('button', { name: 'Cerrar notificación' }).click();
     assert.deepEqual(profile(await stored(user)), profile(before));
-    await page.getByRole('button', { name: 'Abrir menú de usuario' }).click();
+    const menu = page.locator('[data-session-trigger]');
+    await expect(menu).toHaveAccessibleDescription('Abrir menú de usuario');
+    await menu.click();
     await page.getByRole('button', { name: 'Cerrar sesión', exact: true }).click();
     await expect(page).toHaveURL(/\/login/);
     await page.goto(process.env.PASSWORD_TEST_FRONTEND_URL + '/login?redirect=%2Fperfil');

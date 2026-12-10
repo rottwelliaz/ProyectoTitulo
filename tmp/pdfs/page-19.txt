@@ -1,0 +1,73 @@
+Capítulo 2. Proyecto
+10
+Continuación de la Tabla 2.1
+Elemento
+Función en el proyecto
+Versión y evidencia
+Nodemailer
+Gestión del envío de
+notificaciones y mensajes por
+correo electrónico.
+Dependencia del backend utilizada en los
+servicios de correo, recuperación de
+contraseñas y notificaciones de citas.
+SMTP
+Protocolo de comunicación para el
+envío de correos electrónicos.
+Configuración del transporte de correo
+electrónico mediante variables de entorno
+del backend.
+Leaflet
+Visualización de mapas
+interactivos y selección de
+ubicaciones geográficas.
+Componentes cartográficos del frontend
+utilizados en la búsqueda de profesionales y
+el registro de lugares de trabajo.
+OpenStreetMap
+Provisión de información
+cartográfica para la representación
+de mapas.
+Integración cartográfica en las interfaces de
+ubicación y búsqueda por proximidad.
+Nominatim
+Geocodificación de direcciones y
+consulta de ubicaciones
+geográficas.
+Servicios de búsqueda de direcciones y
+geocodificación utilizados por el sistema.
+Docker y Docker
+Compose
+Configuración de ejecución
+mediante contenedores.
+Docker 29.5.2 y Docker Compose 5.1.4;
+archivos de configuración del proyecto.
+Git
+Control de versiones y
+seguimiento de cambios del
+código fuente.
+Git 2.50.0.windows.1; repositorio del
+proyecto.
+Visual Studio Code
+Editor utilizado durante el
+desarrollo.
+Visual Studio Code 1.145.3; entorno de
+desarrollo.
+Durante el desarrollo se utilizó Git para registrar las modificaciones del proyecto y Visual Studio Code
+como entorno de edición del código fuente (Git Project, s. f.; Microsoft, s. f.).
+La integración de estas tecnologías permitió establecer una arquitectura modular, con responsabilidades
+diferenciadas entre la interfaz de usuario, el procesamiento de solicitudes, la persistencia de datos y los
+servicios complementarios de correo electrónico y geolocalización. Esta organización facilita el mantenimiento
+del sistema y la incorporación progresiva de nuevas funcionalidades. Los detalles de la arquitectura y del
+despliegue se presentan en los Capítulos 6 y 8, respectivamente.
+2.5.
+Estándares de documentación
+La documentación del proyecto relaciona las decisiones de análisis, diseño y desarrollo mediante iden-
+tificadores de requisitos, casos de uso y verificaciones. Esta organización facilita el seguimiento de las
+funcionalidades y sus evidencias.
+Para organizar los requerimientos se adaptaron criterios de IEEE 830-1998, diferenciando los requisitos
+funcionales y no funcionales mediante identificadores y descripciones revisables (IEEE Standards Association,
+1998b).
+La documentación de pruebas se orientó mediante IEEE 829-1998, considerando precondiciones, pasos y
+resultados esperados y observados, y distinguiendo las pruebas planificadas de las ejecutadas (IEEE Standards
+Association, 1998a).

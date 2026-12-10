@@ -10,7 +10,7 @@ async function fixture(page: Page, theme = 'original', instant = '2030-01-07T11:
   await page.route('**/api/**', async route => {
     const url = new URL(route.request().url()), path = url.pathname;
     if (path.endsWith('/auth/me')) return route.fulfill({ json: { id: 1, rol: 'cliente', nombre: 'Cliente de prueba' } });
-    if (path.endsWith('/citas/barberos')) return route.fulfill({ json: [{ id: 10, usuario: { nombre: 'Barbero de prueba' }, requiereComprobante: false, servicios: [
+    if (path.endsWith('/citas/barberos')) return route.fulfill({ json: [{ id: 10, usuario: { nombre: 'Barbero de prueba' }, lugarTrabajo: { nombre_barberia: 'Club', direccion: 'Concepción' }, requiereComprobante: false, servicios: [
       { id: 'long', nombre_servicio: 'Corte completo', precio: 10000 },
       { id: 'short', nombre_servicio: 'Barba', precio: 7000 },
     ] }] });
@@ -40,8 +40,7 @@ async function fixture(page: Page, theme = 'original', instant = '2030-01-07T11:
     }
     return route.fulfill({ json: [] });
   });
-  await page.goto('/booking');
-  await page.locator('.booking-barber-card').click();
+  await page.goto('/booking?barbero=10');
   await page.locator('.booking-service-card').filter({ hasText: 'Corte completo' }).click();
   await expect(page.locator('.booking-calendar-table')).toBeVisible();
   return state;

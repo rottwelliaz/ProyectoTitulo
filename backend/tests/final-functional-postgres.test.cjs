@@ -128,7 +128,7 @@ describe('auditoría final: cuentas, administración y mensajería con PostgreSQ
     skip: !process.env.CALENDAR_TEST_FRONTEND_URL, timeout: 60000,
   }, async () => {
     const { chromium, expect } = require('../../Frontend/node_modules/@playwright/test');
-    const browser = await chromium.launch({ channel: 'chrome' });
+    const browser = await chromium.launch();
     try {
       const page = await browser.newPage(), address = email(), barber = await account('barbero');
       await page.route('**/api/**', async route => {
@@ -146,7 +146,7 @@ describe('auditoría final: cuentas, administración y mensajería con PostgreSQ
       await page.locator('[name=email]').fill(address);
       await page.locator('[name=password]').fill(password);
       await page.locator('button[type=submit]').click();
-      await expect(page).toHaveURL(/\/home\/?$/);
+      await expect(page).toHaveURL(/\/barberos\/?$/);
       await page.goto(process.env.CALENDAR_TEST_FRONTEND_URL + '/perfil');
       await page.locator('#edit-profile-button').click();
       await page.locator('#profile-input-nombre').fill('Nombre Persistido');

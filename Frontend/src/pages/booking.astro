@@ -6,7 +6,16 @@ import '../styles/booking.css';
 ---
 
 <Layout title="Reservar hora - Conce Barber Club">
-  <ClientExperience active="booking" heading="Reservar hora" publicHeaderClass="booking-page-nav">
+  <script slot="head" is:inline>
+    // Static hosting keeps direct booking links; old discovery links open the catalog.
+    const bookingParams = new URLSearchParams(location.search);
+    if (!/^[1-9]\d*$/.test(bookingParams.get('barbero') || '') || !Number.isSafeInteger(Number(bookingParams.get('barbero')))) {
+      bookingParams.delete('barbero');
+      const query = bookingParams.toString();
+      location.replace(`/barberos${query ? `?${query}` : ''}`);
+    }
+  </script>
+  <ClientExperience active="barberos" heading="Reservar hora" publicHeaderClass="booking-page-nav">
     <BookingFlow client:only="react" />
   </ClientExperience>
 </Layout>

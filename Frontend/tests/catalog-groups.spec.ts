@@ -102,8 +102,8 @@ test('geolocalización filtra ambos grupos y cercanía respeta el orden global',
   await page.locator('#sort-filter').selectOption('distance-asc');
   await expect(names(page)).toHaveText([pendingNames[0], readyNames[1], readyNames[2]]);
   await expect(headings(page)).toHaveCount(0);
-  await page.locator('#distance-filter').selectOption('all');
-  await expect(names(page)).toHaveText([pendingNames[0], readyNames[1], readyNames[2], pendingNames[1], readyNames[0], pendingNames[2]]);
+  await page.locator('#distance-filter').selectOption('20');
+  await expect(names(page)).toHaveText([pendingNames[0], readyNames[1], readyNames[2]]);
   await page.locator('#sort-filter').selectOption('bookable-first');
   await page.locator('#distance-filter').selectOption('1');
   await expect(names(page)).toHaveText([pendingNames[0]]);

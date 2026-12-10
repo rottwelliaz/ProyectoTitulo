@@ -1,4 +1,4 @@
-import { test, expect } from '@playwright/test';
+import { test, expect, type Page } from '@playwright/test';
 import AxeBuilder from '@axe-core/playwright';
 import { qualityFixture, qualityPages, ready } from './quality-fixture';
 import { protect, assertReady } from './audit-20261127-safety';
@@ -8,7 +8,7 @@ const resolutions = [[1920,1080],[1440,900],[1366,768],[1024,768],[768,1024],[39
 const themes = ['original','light','dark'];
 test.beforeEach(async ({ context }) => { await protect(context); });
 
-async function setup(page, role = 'cliente', theme = 'original') {
+async function setup(page: Page, role = 'cliente', theme = 'original') {
   await qualityFixture(page, role, theme);
   await page.route('**/api/citas/audit/resena', r => r.fulfill({ json: { id:'audit', profesional:'Profesional de auditoría', servicio:'Corte', fecha_hora:'2029-12-01T15:00:00Z', estado:'confirmada', asistio:true, resena:null } }));
   await page.route('**/api/usuarios/barberos/*/resenas*', r => r.fulfill({ json: {total:1,promedio:5,page:1,items:[{id:1,autor:'Cliente de prueba',puntuacion:5,comentario:'Excelente servicio de prueba.',fecha_publicacion:'2029-12-01T15:00:00Z'}]} }));
@@ -16,8 +16,8 @@ async function setup(page, role = 'cliente', theme = 'original') {
 
 for (let i=0;i<resolutions.length;i++) {
   const [width,height] = resolutions[i], theme = themes[i%3];
-  test(`geometry ${width}x${height} ${theme}`, async ({ browser, browserName }, info) => {
-    test.skip(browserName !== 'chromium' && ![1366,390].includes(width), 'Full geometry matrix uses Chromium; two representative sizes on other engines.');
+  test(`geometry ${width}x${height} ${theme}`, async ({ browser }, info) => {
+
     test.setTimeout(300000);
     const findings = [], measurements = [];
     for (const [path,role] of pages) {
@@ -44,8 +44,8 @@ for (let i=0;i<resolutions.length;i++) {
 }
 
 for(const theme of themes) for(const [path,role] of pages) {
-  test(`axe ${theme} ${path.split('#')[0]}`,async({page,browserName},info)=>{
-    test.skip(browserName!=='chromium' && !['/login','/resena?cita=audit','/perfil-profesional'].includes(path),'Accessibility breadth measured on Chromium; representative controls on other engines.');
+  test(`axe ${theme} ${path.split('#')[0]}`,async({page},info)=>{
+
     await page.setViewportSize({width:390,height:844}); await setup(page,role,theme); await ready(page,path);
     const result=await new AxeBuilder({page}).withTags(['wcag2a','wcag2aa','wcag21a','wcag21aa','wcag22aa']).analyze();
     await info.attach('axe',{body:JSON.stringify({path,theme,violations:result.violations,incomplete:result.incomplete,passes:result.passes.map(v=>v.id)},null,2),contentType:'application/json'});
@@ -54,8 +54,8 @@ for(const theme of themes) for(const [path,role] of pages) {
   });
 }
 
-for(const [width,height] of resolutions) test(`sidebar reachable ${width}x${height}`,async({browser,browserName},info)=>{
-  test.skip(browserName!=='chromium' && ![1366,390].includes(width),'Full sidebar matrix on Chromium.');test.setTimeout(120000);
+for(const [width,height] of resolutions) test(`sidebar reachable ${width}x${height}`,async({browser},info)=>{
+test.setTimeout(120000);
   const findings=[], measurements=[];
   for(const [path,role] of [['/perfil','cliente'],['/perfil-profesional','barbero'],['/admin','admin']]) {
     const context=await browser.newContext({viewport:{width,height},serviceWorkers:'block'});await protect(context);const page=await context.newPage();
@@ -77,7 +77,9 @@ test('theme live cycle, persistence, navigation and original recovery',async({pa
   await page.evaluate(()=>{(window as any).auditDocument=123;});
   const colors=[];
   for(const theme of ['light','dark','original']) {
-    await page.locator(`input[name=interface-theme][value=${theme}]`).check();
+    const option = page.locator(`[data-theme-option="${theme}"]`);
+    await option.click();
+    await expect(option.getByRole('radio')).toBeChecked();
     await expect(page.locator('html')).toHaveAttribute('data-theme',theme);
     expect(await page.evaluate(()=>(window as any).auditDocument)).toBe(123);
     expect(await page.evaluate(()=>localStorage.getItem('ui-theme'))).toBe(theme);
@@ -96,7 +98,9 @@ test('theme preference survives reload and public navigation',async({page},info)
   await page.goto('/login');await page.evaluate(()=>localStorage.setItem('token','audit'));
   await page.goto('/configuracion');await assertReady(page);
   for(const theme of ['light','dark','original']){
-    await page.locator(`input[value=${theme}]`).check();
+    const option = page.locator(`[data-theme-option="${theme}"]`);
+    await option.click();
+    await expect(option.getByRole('radio')).toBeChecked();
     await page.reload();await expect(page.locator('html')).toHaveAttribute('data-theme',theme);
     await page.goto('/login');await expect(page.locator('html')).toHaveAttribute('data-theme',theme);
     await page.goto('/recuperar-contrasena');await expect(page.locator('html')).toHaveAttribute('data-theme',theme);
@@ -128,7 +132,7 @@ for(const kind of ['service','slot','admin']) test(`modal keyboard ${kind}`,asyn
 });
 
 test('map keyboard selection after denied permission',async({page},info)=>{
-  await setup(page);await page.addInitScript(()=>Object.defineProperty(navigator,'geolocation',{value:{getCurrentPosition(_s,e){e({code:1});}},configurable:true}));
+  await setup(page);await page.addInitScript(()=>Object.defineProperty(navigator,'geolocation',{value:{getCurrentPosition(_success: PositionCallback, error: (position: { code: number }) => void){error({code:1});}},configurable:true}));
   await page.goto('/barberos');await page.locator('#nearby-toggle').click();
   await expect(page.locator('#client-manual-location')).toBeHidden();
   await page.locator('#client-map-toggle').click();

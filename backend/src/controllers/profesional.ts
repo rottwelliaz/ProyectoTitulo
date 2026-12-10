@@ -9,6 +9,7 @@ import { historicalAppointment } from '../services/reservationLifecycle';
 import { availabilitySnapshot } from '../services/availability';
 import { calendarConfiguration } from '../services/calendarGrid';
 import { dayBlockingSnapshot, dayBlockOrigin } from '../services/dayBlocking';
+import { professionalStatistics } from '../services/professionalStatistics';
 
 const failure = (res: Response, error: unknown) => {
   if (error instanceof RangeError) return res.status(400).json({ message: error.message });
@@ -42,7 +43,7 @@ export const updateProfessionalProfile = async (req: AuthRequest, res: Response)
 function period(query: AuthRequest['query']) {
   if (Object.keys(query).some(key => !['desde', 'hasta'].includes(key))) throw new RangeError('Solo se permiten desde y hasta; el profesional se obtiene de tu sesión');
   if (typeof query.desde !== 'string' || typeof query.hasta !== 'string' ||
-      !/^\d{4}-\d{2}-\d{2}$/.test(query.desde) || !/^\d{4}-\d{2}-\d{2}$/.test(query.hasta)) throw new RangeError('Indica desde y hasta con formato YYYY-MM-DD');
+      !/^(?!0000)\d{4}-\d{2}-\d{2}$/.test(query.desde) || !/^(?!0000)\d{4}-\d{2}-\d{2}$/.test(query.hasta)) throw new RangeError('Indica desde y hasta con formato YYYY-MM-DD y año mayor que cero');
   const days = Temporal.PlainDate.from(query.desde).until(Temporal.PlainDate.from(query.hasta)).days;
   if (days < 0 || days > 365) throw new RangeError('El período debe tener entre 1 y 366 días');
   return { start: businessRange(query.desde).start, end: businessRange(query.hasta).end };
@@ -79,13 +80,10 @@ export const getProfessionalCalendar = async (req: AuthRequest, res: Response) =
 };
 
 export const getProfessionalStatistics = async (req: AuthRequest, res: Response) => {
+  res.set('Cache-Control', 'no-store');
   try {
     const profile = await ownProfile(req), { start, end } = period(req.query);
-    const counts = await prisma.cita.groupBy({ by: ['estado'], where: { barberoId: profile.id,
-      estado: { not: 'disponible' }, fecha_hora: { gte: start, lt: end } }, _count: { _all: true } });
-    const estados: Record<string, number> = { pendiente: 0, confirmada: 0, cancelada: 0, rechazada: 0, finalizada: 0, inasistencia: 0 };
-    for (const count of counts) estados[count.estado] = count._count._all;
-    return res.json({ desde: req.query.desde, hasta: req.query.hasta, total: Object.values(estados).reduce((a, b) => a + b, 0), estados });
+    return res.json(await professionalStatistics(profile.id, start, end));
   } catch (error) { return failure(res, error); }
 };
 

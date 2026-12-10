@@ -1,0 +1,79 @@
+Capítulo 3. Especificación de Requerimientos – Producto de Software
+17
+ID
+Módulo
+El sistema debe
+RF_26
+Datos bancarios
+El barbero debe poder registrar y actualizar sus datos bancarios, además de
+configurar si requiere un comprobante de transferencia para las reservas. El
+cliente debe poder consultar los datos bancarios correspondientes durante el
+proceso de reserva y adjuntar un comprobante cuando sea solicitado, sin que el
+sistema procese o verifique automáticamente los pagos.
+RF_27
+Notificaciones
+El sistema debe enviar un correo de bienvenida al destinatario de una cuenta
+creada correctamente, después de confirmar su registro y sin condicionar la
+creación de la cuenta al resultado del envío.
+RF_28
+Autenticación
+El usuario debe poder solicitar un enlace de recuperación mediante su correo y
+establecer una nueva contraseña desde un enlace válido. El sistema debe informar
+el resultado y permitir volver al inicio de sesión, aplicando las condiciones de
+seguridad de RNF_13.
+RF_29
+Notificaciones de
+citas
+El sistema debe notificar por correo al cliente y al barbero el registro de una
+reserva, su recordatorio aproximadamente 24 horas antes y su cancelación válida.
+El mensaje de registro debe reflejar el estado real de la cita, sin presentar una
+reserva pendiente como confirmada.
+RF_30
+Notificaciones de
+citas
+El sistema debe enviar al cliente una invitación para confirmar si recibió la aten-
+ción y, si corresponde, publicar una reseña, una vez terminado el intervalo reser-
+vado de una cita confirmada o finalizada. Debe omitir la invitación si el cliente ya
+respondió sobre su asistencia o publicó su reseña.
+RF_31
+Reseñas
+El cliente debe poder registrar una única reseña de una cita propia, con pun-
+tuación entera de una a cinco estrellas y un comentario opcional de hasta 500
+caracteres. El cliente debe poder decidir si autoriza la publicación del comentario.
+La puntuación debe contribuir al promedio del profesional independientemente
+de dicha autorización. El sistema debe exigir que el intervalo haya terminado,
+que la cita esté confirmada o finalizada y que exista confirmación positiva de
+asistencia del cliente, sin permitir auto reseñas del profesional.
+RF_32
+Reseñas
+El visitante o usuario debe poder consultar las reseñas y el resumen de calificacio-
+nes de profesionales aprobados y activos. El sistema debe mostrar la puntuación
+media y la cantidad total de evaluaciones, y permitir recorrer mediante pagina-
+ción únicamente los comentarios cuya publicación haya sido autorizada.
+RF_33
+Geolocalización
+El profesional debe poder asociar y actualizar coordenadas de su lugar de trabajo
+mediante un mapa, la ubicación autorizada del dispositivo o una búsqueda de
+dirección. Debe poder ajustar el punto y revisar la dirección sugerida antes de
+guardar. El sistema debe persistir el par de coordenadas válido y conservar la
+posibilidad de mantener establecimientos sin coordenadas.
+RF_34
+Búsqueda geográfi-
+ca
+El visitante o cliente debe poder obtener distancias aproximadas desde un punto
+elegido o desde la ubicación autorizada del dispositivo, ordenar profesionales por
+cercanía y filtrar por radios de 1, 3, 5, 10 o 20 kilómetros. Debe poder retirar el
+filtro y continuar con el catálogo general.
+RF_35
+Control de atencio-
+nes
+El cliente debe poder registrar si recibió o no una atención propia después del
+término de su intervalo, cuando la cita se encuentre confirmada o finalizada. El
+sistema debe conservar una única respuesta por cita y no modificar automática-
+mente el estado de la reserva como resultado de esa respuesta.
+RF_36
+Configuración de
+interfaz
+El usuario debe poder seleccionar los modos Original, Claro y Oscuro desde la
+configuración. El sistema debe aplicar la selección y conservarla localmente para
+posteriores cargas de la interfaz en el mismo navegador.

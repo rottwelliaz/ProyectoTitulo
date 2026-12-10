@@ -1,0 +1,46 @@
+Capítulo 6. Diseño
+62
+de la disponibilidad de la base de datos.
+6.2.
+Modelo de Datos
+El modelo de datos de Conce Barber Club fue diseñado para organizar la información relacionada con los
+usuarios, perfiles profesionales, servicios, horarios de atención, reservas, seguimiento de las citas y mensajería
+interna.
+Para su implementación se utilizó PostgreSQL como sistema de gestión de bases de datos y Prisma ORM
+para el acceso a los datos desde la aplicación. El modelo contempla catorce entidades.
+El diseño se presenta en tres apartados. Primero, se describe el Modelo Entidad-Relación, que permite
+identificar las entidades y sus asociaciones. Posteriormente, se presenta el Modelo Relacional, donde se
+detallan las tablas y las claves utilizadas. Finalmente, se explican las políticas de integridad referencial
+consideradas para mantener la consistencia de la información.
+6.2.1.
+Modelo Entidad-Relación
+El Modelo Entidad-Relación (MER) de Conce Barber Club representa las entidades que conforman el
+sistema y las relaciones existentes entre ellas. Su diseño permite identificar cómo se organiza la información
+necesaria para las principales funcionalidades de la plataforma, antes de establecer su estructura en la base de
+datos.
+El modelo contempla catorce entidades y veintidós relaciones. Estas abarcan la administración de usuarios
+y perfiles profesionales, la oferta de servicios, la disponibilidad de horarios, las reservas y su seguimiento, y la
+mensajería interna.
+La entidad Usuario representa a las personas registradas en la plataforma. Considera antecedentes como el
+nombre, correo electrónico, teléfono, fotografía, rol y estado de la cuenta. Esta información permite diferenciar
+a los clientes, barberos y administradores que participan en el funcionamiento del sistema.
+La entidad Perfil Profesional complementa la información de aquellos usuarios que ofrecen servicios de
+barbería. Contiene antecedentes como la biografía, especialidades, fotografía y datos bancarios, además de la
+configuración relacionada con los comprobantes de transferencia. Cada perfil corresponde a un único usuario,
+mientras que una cuenta puede tener como máximo un perfil profesional.
+Por su parte, Solicitud Profesional representa el proceso mediante el cual un usuario solicita incorporarse
+como barbero. Considera el estado de la solicitud, su fecha de presentación y los antecedentes de su resolución.
+Cada solicitud pertenece a un usuario y puede relacionarse con el administrador responsable de su revisión. El
+modelo contempla como máximo una solicitud asociada a cada cuenta.
+La entidad Lugar de Trabajo representa el establecimiento donde los profesionales realizan sus atenciones.
+Contiene información como el nombre de la barbería y su dirección. Los atributos latitud y longitud
+registran, cuando se dispone de ambas coordenadas, la ubicación del establecimiento. Esta información
+permite buscar profesionales por proximidad. Un lugar de trabajo puede estar asociado a varios perfiles
+profesionales, mientras que cada perfil puede vincularse con un establecimiento.
+La entidad Servicio reúne la información de las prestaciones ofrecidas por los barberos, incluyendo
+su nombre, descripción, precio y estado de disponibilidad. Cada servicio pertenece a un perfil profesional,
+mientras que un mismo barbero puede administrar distintos servicios.
+Para la organización de los horarios se incorporaron las entidades Disponibilidad Semanal y Bloqueo
+de Agenda. La primera representa la configuración habitual de atención de cada profesional, mientras que
+la segunda permite registrar los intervalos en los que no se encuentra disponible, como descansos u otros
+períodos de bloqueo.

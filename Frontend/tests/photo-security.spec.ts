@@ -1,3 +1,4 @@
+import { fileURLToPath } from 'node:url';
 import { fulfillDataTable } from './datatable-fixture';
 import { test, expect, type Page } from '@playwright/test';
 import { safePhotoUrl } from '../src/lib/profilePhoto';
@@ -24,7 +25,7 @@ async function mockPhotos(page: Page, role: 'cliente' | 'barbero' | 'admin', pho
     if (path.endsWith('/auth/me')) return fulfillDataTable(route, { json: { id: 1, nombre: 'Usuario', rol: role, email: 'usuario@example.com', aprobado: true, fecha_creacion: '2026-01-01T12:00:00Z', foto_perfil: photo, perfilBarbero: role === 'barbero' ? professional.perfilBarbero : null } });
     if (path.endsWith('/usuarios')) return fulfillDataTable(route, { json: [professional] });
     if (path.endsWith('/admin/dashboard')) return fulfillDataTable(route, { json: { stats: {}, clientes: [], barberos: [professional], admins: [], barberosPendientes: [] } });
-    if (path.endsWith('/citas/barberos')) return fulfillDataTable(route, { json: [{ id: 10, usuario: { nombre: 'Barbero Foto' }, foto_perfil: photo, servicios: professional.perfilBarbero.servicios, requiereComprobante: false }] });
+    if (path.endsWith('/citas/barberos')) return fulfillDataTable(route, { json: [{ id: 10, usuario: { nombre: 'Barbero Foto' }, foto_perfil: photo, lugarTrabajo: professional.perfilBarbero.lugarTrabajo, servicios: professional.perfilBarbero.servicios, requiereComprobante: false }] });
     if (path.endsWith('/conversations')) return fulfillDataTable(route, { json: [{ id: 'chat', updatedAt: '2026-01-01T12:00:00Z', otherUser: { id: 2, nombre: 'Barbero Foto', rol: 'barbero', foto_perfil: photo }, lastMessage: null }] });
     return fulfillDataTable(route, { json: [] });
   });
@@ -33,7 +34,7 @@ async function mockPhotos(page: Page, role: 'cliente' | 'barbero' | 'admin', pho
 const surfaces = [
   ['/home', '.barber-avatar', 'cliente'], ['/barberos', '.barber-profile-photo', 'cliente'],
   ['/admin', '.admin-user-avatar', 'admin'], ['/mensajes', '.conversation-item .message-avatar', 'cliente'],
-  ['/booking', '.booking-avatar', 'cliente'], ['/perfil', '.profile-photo', 'cliente'],
+  ['/booking?barbero=10', '.booking-avatar', 'cliente'], ['/perfil', '.profile-photo', 'cliente'],
 ] as const;
 
 for (const [path, selector, role] of surfaces) {
@@ -68,7 +69,7 @@ for (const accepted of [true, false]) {
     });
     await page.goto('/perfil');
     await expect(page.locator('.profile-photo')).toHaveClass(/has-photo/);
-    await page.locator('#profile-photo-input').setInputFiles('src/assets/logotesis.png');
+    await page.locator('#profile-photo-input').setInputFiles(fileURLToPath(new URL('../src/assets/logotesis.png', import.meta.url)));
     await expect.poll(() => requestPhoto.length).toBeGreaterThan(0);
     await expect(page.getByText(accepted ? 'Foto actualizada en todo tu perfil.' : 'Imagen inválida', { exact: true })).toBeVisible();
     expect(await page.evaluate(() => localStorage.getItem('profile-photo-1'))).toBe(validPhoto);

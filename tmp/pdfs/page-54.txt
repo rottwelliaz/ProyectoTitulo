@@ -1,0 +1,59 @@
+Capítulo 5. Análisis – Casos de Uso
+45
+5.2.11.
+Caso de Uso 11: Administrar cuentas (CU_11)
+CU_11: Administrar cuentas
+Ítem
+Descripción
+Identificador
+CU_11
+Nombre
+Administrar cuentas.
+Actor principal
+Administrador.
+Objetivo
+Permitir la consulta y administración de las cuentas registradas en el sistema, de acuerdo
+con los permisos administrativos establecidos.
+Precondiciones
+El administrador debe encontrarse autenticado y tener una cuenta activa.
+Flujo de eventos bási-
+cos
+1. El administrador inicia sesión.
+2. Accede al panel de administración.
+3. El sistema presenta la información de los usuarios registrados.
+4. El administrador selecciona una cuenta.
+5. Consulta su información y estado.
+6. Cuando corresponde, modifica los campos o estados autorizados.
+7. El sistema valida la operación y verifica las restricciones administrativas.
+8. El sistema almacena los cambios y presenta una confirmación.
+Flujos alternativos
+• Si los datos proporcionados son inválidos, el sistema rechaza la modificación.
+• Si una operación incumple las restricciones de administración, el sistema impide su
+ejecución.
+• Si se solicita desactivar una cuenta, el sistema aplica las reglas correspondientes sin
+eliminar necesariamente su historial de reservas.
+• Si existe una solicitud profesional pendiente, su aprobación o rechazo se realiza median-
+te el caso de uso CU_05.
+Postcondiciones
+La información o el estado de la cuenta se actualiza cuando la operación es válida. Los
+registros históricos que deben conservarse permanecen almacenados.
+Requerimientos rela-
+cionados
+RF_21 y RF_22.
+5.2.12.
+Caso de Uso 12: Comunicarse mediante mensajería interna (CU_12)
+CU_12: Comunicarse mediante mensajería interna
+Ítem
+Descripción
+Identificador
+CU_12
+Nombre
+Comunicarse mediante mensajería interna.
+Actores principales
+Cliente y barbero.
+Objetivo
+Permitir que clientes y profesionales intercambien mensajes de texto mediante conversa-
+ciones internas de la plataforma.
+Precondiciones
+Los participantes deben contar con cuentas activas y sesiones autenticadas. El profesional
+debe encontrarse aprobado y habilitado para participar en el sistema.

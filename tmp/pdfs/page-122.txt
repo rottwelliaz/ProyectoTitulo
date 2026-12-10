@@ -1,0 +1,57 @@
+Capítulo 8. Implantación y Puesta en Marcha
+113
+usuarios y supervisar las operaciones correspondientes al rol de administrador.
+Posteriormente, los profesionales participantes podrán completar sus perfiles, registrar sus lugares de
+trabajo y servicios, configurar opcionalmente la ubicación geográfica de sus establecimientos, establecer sus
+horarios de atención, definir la duración de los bloques y configurar los bloqueos de disponibilidad. Para esta
+etapa se deberá evitar la utilización de cuentas ficticias destinadas a las pruebas académicas.
+Antes de ampliar la utilización de la plataforma, será necesario realizar las verificaciones funcionales rele-
+vantes en el entorno de implantación. Estas deberán considerar el registro e inicio de sesión, la recuperación y
+cambio de contraseña, la gestión de servicios, las reservas, cancelaciones, mensajería interna, confirmación de
+atenciones, reseñas, búsqueda por proximidad, registro de coordenadas, selección del tema visual, notifica-
+ciones por correo electrónico y eliminación administrativa de cuentas. Asimismo, se deberán considerar las
+restricciones de acceso, la compatibilidad de las interfaces y las incidencias técnicas identificadas durante el
+desarrollo.
+Una vez completadas las comprobaciones iniciales, se propone realizar una prueba piloto con un grupo
+reducido de profesionales y clientes reales. Durante esta etapa se evaluará el funcionamiento del sistema
+en condiciones habituales de atención, registrando las dificultades observadas y las medidas adoptadas para
+resolverlas.
+También será necesario coordinar las reservas realizadas mediante Conce Barber Club con aquellas
+recibidas por otros medios, como llamadas telefónicas o redes sociales. Debido a que la plataforma no
+incorpora sincronización automática con estos canales, cada profesional deberá mantener actualizada su
+disponibilidad para prevenir conflictos entre horarios.
+El seguimiento del piloto permitirá recopilar antecedentes sobre reservas, cancelaciones, cambios de
+estado, incidencias y aceptación de las condiciones comerciales por parte de los profesionales. Estos resultados
+servirán para evaluar la adopción del sistema y determinar las condiciones necesarias para ampliar su
+utilización.
+Antes de iniciar la comercialización será necesario implementar y verificar el módulo de liquidación y
+cobranza de comisiones propuesto en la Sección 4.3. Este deberá registrar el precio acordado al reservar,
+identificar las atenciones efectivamente realizadas y aplicar una comisión del 5 % (IVA incluido), con un tope
+de $25.000 mensuales por profesional, excluyendo las citas canceladas o no realizadas. El pago del servicio
+se efectuaría directamente al profesional, mientras que Conce Barber Club gestionaría la liquidación mensual,
+los cobros, la conciliación y los documentos tributarios correspondientes. El módulo no forma parte de la
+versión desarrollada durante el proyecto de título.
+La Tabla 8.2 presenta las actividades consideradas para la futura implantación productiva de Conce Barber
+Club, junto con los criterios definidos para avanzar entre sus distintas etapas.
+Tabla 8.2: Plan propuesto de implantación productiva de Conce Barber Club
+Etapa
+Actividad propuesta
+Criterio para avanzar
+Preparación
+Definir responsables y contratar el VPS propuesto,
+configurar dominio, HTTPS y medidas de seguridad.
+Entorno productivo configurado y
+credenciales protegidas.
+Base de datos
+Preparar una base autorizada, revisar migraciones y
+establecer procedimientos de respaldo y recuperación.
+Estructura de datos comprobada y
+procedimiento de respaldo definido.
+Aplicación
+Configurar los servicios para el entorno productivo,
+comprobar la comunicación entre frontend, backend y
+PostgreSQL, y configurar el correo y los servicios
+cartográficos.
+Acceso a la plataforma, conexiones y
+servicios externos verificados en el entorno
+de operación.

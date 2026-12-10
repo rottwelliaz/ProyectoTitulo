@@ -39,7 +39,7 @@ test('no solicita ubicación al cargar; todos los radios, ordenamiento y filtros
   expect(await page.evaluate(() => (window as any).geoCalls)).toBe(0);
   await page.locator('#nearby-toggle').click();
   await expect(page.locator('#client-location-status')).toContainText('Ubicación detectada');
-  await expect(page.locator('#client-manual-location')).toBeHidden();
+  await expect(page.locator('#client-manual-location')).toBeVisible();
   await page.locator('#sort-filter').selectOption('distance-asc');
   for (const [radius, count] of [[1, 1], [3, 2], [5, 3], [10, 4], [20, 5]]) {
     await page.locator('#distance-filter').selectOption(String(radius));
@@ -55,8 +55,8 @@ test('no solicita ubicación al cargar; todos los radios, ordenamiento y filtros
   await page.locator('#list-view').click();
   await expect(page.locator('#barbers-grid')).toHaveClass(/is-list/);
   await expect(page.locator('.barber-distance')).toHaveCount(3);
-  await page.locator('#distance-filter').selectOption('all');
-  await expect(names(page)).toHaveCount(7);
+  await page.locator('#distance-filter').selectOption('20');
+  await expect(names(page)).toHaveCount(5);
   await page.locator('#nearby-clear').click();
   await expect(names(page)).toHaveCount(7);
   await expect(page.locator('.barber-distance')).toHaveCount(0);
@@ -143,13 +143,22 @@ test('crear establecimiento desde mapa guarda nombre, dirección y coordenadas; 
   await page.locator('#workplace-form [name="nombre_barberia"]').fill('Club nuevo');
   await page.locator('#workplace-form [name="direccion"]').fill('Centro 456');
   const picker = page.locator('#workplace-location');
-  await picker.locator('[data-geo-map]').click({ position: { x: 170, y: 120 } });
+  const map = picker.locator('[data-geo-map]');
+  await map.click({ position: { x: 170, y: 120 } });
   const firstLatitude = await picker.getAttribute('data-latitud');
   const marker = picker.locator('.geo-marker');
+  await expect(marker).toHaveClass(/leaflet-marker-draggable/);
+  await map.evaluate(element => element.scrollIntoView({ block: 'center', behavior: 'instant' }));
+  await marker.hover();
   const bounds = (await marker.boundingBox())!;
-  await page.mouse.move(bounds.x + 13, bounds.y + 13);
+  const destination = { x: bounds.x + bounds.width / 2 + 42, y: bounds.y + bounds.height / 2 + 42 };
+  expect(await map.evaluate((element, point) => {
+    const box = element.getBoundingClientRect();
+    return point.x > Math.max(0, box.left) && point.x < Math.min(innerWidth, box.right)
+      && point.y > Math.max(0, box.top) && point.y < Math.min(innerHeight, box.bottom);
+  }, destination)).toBe(true);
   await page.mouse.down();
-  await page.mouse.move(bounds.x + 55, bounds.y + 55, { steps: 10 });
+  await page.mouse.move(destination.x, destination.y, { steps: 10 });
   await page.mouse.up();
   await expect(picker).not.toHaveAttribute('data-latitud', firstLatitude!);
   const latitude = Number(await picker.getAttribute('data-latitud'));
@@ -176,6 +185,7 @@ test('edición muestra ubicación guardada, cancelar la restaura y guardar modif
   await expect(page.locator('#save-workplace')).toBeHidden();
   expect(state.writes[0].latitud).toBe(latitude);
   expect(latitude).not.toBe(origin.latitude);
+  await expect(page.getByRole('alert').filter({ hasText: 'Lugar de trabajo actualizado.' })).toBeVisible();
   await page.reload();
   await expect(picker).toHaveAttribute('data-latitud', String(latitude));
 });
@@ -201,6 +211,7 @@ test('seleccionar punto completa dirección, permite corregirla y persiste al gu
   await page.locator('#save-workplace').click();
   await expect(page.locator('#save-workplace')).toBeHidden();
   expect(state.writes[0].direccion).toBe('Camino Nonguén 123, local 2, Concepción');
+  await expect(page.getByRole('alert').filter({ hasText: 'Lugar de trabajo actualizado.' })).toBeVisible();
   await page.reload();
   await expect(address).toHaveValue('Camino Nonguén 123, local 2, Concepción');
 });

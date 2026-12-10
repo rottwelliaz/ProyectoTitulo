@@ -56,7 +56,6 @@ html[data-theme='light'] :is(.professional-agenda, .professional-statistics) {
 .professional-agenda .professional-day-block-link { color: var(--pro-text); display: inline-block; font-size: .9rem; line-height: 1.5; min-height: 44px; padding-block: .6rem; text-decoration: underline; text-underline-offset: 3px; }
 .professional-agenda :is(button, summary, input, select, a, .professional-calendar-scroll):focus-visible,
 .professional-statistics :is(button, input, summary):focus-visible { outline: 3px solid var(--theme-focus, var(--pro-yellow)); outline-offset: 2px; }
-#mis-citas .professional-statistics { margin-bottom: 1rem; }
 .professional-statistics .professional-period { align-items: end; gap: .6rem; margin: .65rem 0; }
 .professional-statistics .professional-stat-note { color: var(--pro-muted); font-size: .8rem; line-height: 1.5; margin: .5rem 0; }
 .professional-statistics .professional-stat-details > summary { align-items: center; background: var(--pro-panel-soft); border: 1px solid var(--pro-line); border-radius: 8px; cursor: pointer; display: flex; flex-wrap: wrap; gap: .4rem .75rem; min-height: 44px; padding: .65rem .8rem; }

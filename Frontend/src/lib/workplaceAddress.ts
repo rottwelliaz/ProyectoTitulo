@@ -2,6 +2,7 @@ import { API_URL, authFetch } from './session';
 import { validCoordinates, type Coordinates } from './geolocation';
 
 const serviceUnavailable = 'No se pudo consultar el servicio de direcciones. La dirección y el punto se conservan; puedes confirmar el punto manualmente.';
+const addressControls = '.location-picker,#search-workplace-address,#confirm-workplace-point,#lookup-workplace-address,#save-workplace,#cancel-workplace-edit';
 class AddressLookupError extends Error {}
 
 async function readAddressResponse(response: Response) {
@@ -27,6 +28,7 @@ export function bindWorkplaceAddress(input: HTMLInputElement, status: HTMLElemen
   let timer: ReturnType<typeof setTimeout> | undefined;
   let controller: AbortController | undefined;
   let resolving = false;
+  let pointerOnAddressControl = false;
   let confirmedAddress = input.value.trim(), lastAttempt = '';
   const cancel = () => {
     version++;
@@ -139,10 +141,16 @@ export function bindWorkplaceAddress(input: HTMLInputElement, status: HTMLElemen
     if (searchUI && event.key === 'Enter' && !input.readOnly) { event.preventDefault(); void search(); }
     if (searchUI && event.key === 'Tab' && !input.readOnly && input.value.trim() !== confirmedAddress && input.value.trim() !== lastAttempt) void search();
   });
+  input.form?.addEventListener('pointerdown', event => {
+    if (document.activeElement !== input || !(event.target instanceof Element) || !event.target.closest(addressControls)) return;
+    // WebKit can blur the input without exposing the clicked button as relatedTarget.
+    pointerOnAddressControl = true;
+    setTimeout(() => { pointerOnAddressControl = false; }, 0);
+  }, { capture: true });
   input.addEventListener('blur', event => {
     if (!searchUI || input.readOnly || input.value.trim() === confirmedAddress || input.value.trim() === lastAttempt) return;
     const target = event.relatedTarget as HTMLElement | null;
-    if (target?.closest('.location-picker,#search-workplace-address,#confirm-workplace-point,#lookup-workplace-address,#save-workplace,#cancel-workplace-edit')) return;
+    if (pointerOnAddressControl || target?.closest(addressControls)) return;
     void search();
   });
   retry.addEventListener('click', () => void lookup());

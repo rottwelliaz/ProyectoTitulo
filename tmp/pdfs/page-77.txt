@@ -1,0 +1,543 @@
+Capítulo 6. Diseño
+68
+Conce Barber Club
+Modelo relacional
+Modelo completo · 14 tablas · 22 relaciones
+Prisma y catálogo PostgreSQL verificado en solo lectura
+R01
+R02
+R03
+R04
+R05
+R06
+R07
+R08
+R09
+R10
+R11
+R12
+R13
+R14
+R15
+R16
+R17
+R18
+R19
+R20
+R21
+R22
+User
+Usuario
+Campo / claves
+Prisma / PostgreSQL
+Nulo
+id PK
+Int / INTEGER
+NN
+nombre
+String / TEXT
+NN
+email UQ
+String / TEXT
+NN
+password
+String / TEXT
+NN
+passwordResetHash UQ
+String / TEXT
+NULL
+passwordResetExpiresAt
+DateTime / TIMESTAMP(3)
+NULL
+sessionVersion
+Int / INTEGER
+NN
+telefono
+String / TEXT
+NULL
+foto_perfil
+String / TEXT
+NULL
+rol
+UserRole / "UserRole"
+NN
+aprobado
+Boolean / BOOLEAN
+NN
+activo
+Boolean / BOOLEAN
+NN
+fecha_creacion
+DateTime / TIMESTAMP(3)
+NN
+fecha_actualizacion
+DateTime / TIMESTAMP(3)
+NN
+SolicitudProfesional
+Solicitud profesional
+Campo / claves
+Prisma / PostgreSQL
+Nulo
+id PK
+Int / INTEGER
+NN
+usuarioId UQ / FK R02
+Int / INTEGER
+NN
+estado
+SolicitudEstado /
+"SolicitudEstado"
+NN
+motivoRechazo
+String / TEXT
+NULL
+fechaSolicitud
+DateTime / TIMESTAMP(3)
+NN
+fechaResolucion
+DateTime / TIMESTAMP(3)
+NULL
+revisorId FK R03
+Int / INTEGER
+NULL
+R02 · usuarioId → User.id
+R03 · revisorId → User.id
+CHECK: 1 · TRG: 0 · Detalle en informe
+AgendaSemana
+Agenda semanal
+Campo / claves
+Prisma / PostgreSQL
+Nulo
+barberoId PK / FK R06
+Int / INTEGER
+NN
+inicio PK
+DateTime / TIMESTAMP(3)
+NN
+configuracion
+Json / JSONB
+NN
+revision
+Int / INTEGER
+NN
+PK (barberoId, inicio)
+R06 · barberoId → BarberProfile.id
+BarberProfile
+Perfil de barbero
+Campo / claves
+Prisma / PostgreSQL
+Nulo
+id PK
+Int / INTEGER
+NN
+usuarioId UQ / FK R01
+Int / INTEGER
+NN
+biografia
+String / TEXT
+NULL
+especialidades
+String[] / TEXT[]
+NN
+foto_perfil
+String / TEXT
+NULL
+bancoNombre
+String / TEXT
+NULL
+bancoRut
+String / TEXT
+NULL
+bancoNombreBanco
+String / TEXT
+NULL
+bancoTipoCuenta
+String / TEXT
+NULL
+bancoNroCuenta
+String / TEXT
+NULL
+bancoCorreo
+String / TEXT
+NULL
+requiereComprobante
+Boolean / BOOLEAN
+NN
+lugarTrabajoId FK R04
+Int / INTEGER
+NULL
+R01 · usuarioId → User.id
+R04 · lugarTrabajoId → LugarTrabajo.id
+AgendaBloqueo
+Bloqueo de agenda
+Campo / claves
+Prisma / PostgreSQL
+Nulo
+id PK
+String / TEXT
+NN
+barberoId FK R07
+Int / INTEGER
+NN
+inicio
+DateTime / TIMESTAMP(3)
+NN
+fin
+DateTime / TIMESTAMP(3)
+NN
+tipo
+String / TEXT
+NN
+origen
+String / TEXT
+NN
+fecha_creacion
+DateTime / TIMESTAMP(3)
+NN
+R07 · barberoId → BarberProfile.id
+IDX (barberoId, inicio, fin)
+CHECK: 2 · TRG: 0 · Detalle en informe
+LugarTrabajo
+Lugar de trabajo
+Campo / claves
+Prisma / PostgreSQL
+Nulo
+id PK
+Int / INTEGER
+NN
+nombre_barberia
+String / TEXT
+NULL
+direccion
+String / TEXT
+NULL
+latitud
+Float /
+DOUBLE PRECISION
+NULL
+longitud
+Float /
+DOUBLE PRECISION
+NULL
+CHECK: 1 · TRG: 0 · Detalle en informe
+Service
+Servicio
+Campo / claves
+Prisma / PostgreSQL
+Nulo
+id PK
+String / TEXT
+NN
+perfilBarberoId FK R05
+Int / INTEGER
+NN
+nombre_servicio
+String / TEXT
+NN
+descripcion
+String / TEXT
+NULL
+precio
+Int / INTEGER
+NN
+duracionLegadaMinutos
+BD: duracion_minutos · ARCH
+Int / INTEGER
+NULL
+activo
+Boolean / BOOLEAN
+NN
+fecha_creacion
+DateTime / TIMESTAMP(3)
+NN
+fecha_actualizacion
+DateTime / TIMESTAMP(3)
+NN
+R05 · perfilBarberoId → BarberProfile.id
+ARCH: @ignore · columna física verificada
+Cita
+Cita
+Campo / claves
+Prisma / PostgreSQL
+Nulo
+id PK
+String / TEXT
+NN
+clienteId FK R09
+Int / INTEGER
+NULL
+barberoId FK R08
+Int / INTEGER
+NN
+servicioId FK R10
+String / TEXT
+NULL
+fecha_hora
+DateTime / TIMESTAMP(3)
+NN
+disponibleHasta
+DateTime / TIMESTAMP(3)
+NULL
+duracionReservada
+Int / INTEGER
+NULL
+nombreServicioReservado
+String / TEXT
+NULL
+precioReservado
+Int / INTEGER
+NULL
+estado
+CitaEstado / "CitaEstado"
+NN
+comprobanteTransferencia
+String / TEXT
+NULL
+comprobanteNombre
+String / TEXT
+NULL
+fecha_creacion
+DateTime / TIMESTAMP(3)
+NN
+fecha_actualizacion
+DateTime / TIMESTAMP(3)
+NN
+R08 · barberoId → BarberProfile.id
+R09 · clienteId → User.id
+R10 · servicioId → Service.id
+IDX (barberoId, estado, fecha_hora)
+CHECK: 2 · TRG: 3 · Detalle en informe
+AppointmentEmail
+Correo de cita
+Campo / claves
+Prisma / PostgreSQL
+Nulo
+cancelledByRole
+String / TEXT
+NULL
+id PK
+Int / INTEGER
+NN
+citaId UQ1 / FK R13
+String / TEXT
+NN
+kind UQ1
+String / TEXT
+NN
+audience UQ1
+String / TEXT
+NN
+appointmentAt UQ1
+DateTime / TIMESTAMP(3)
+NN
+dueAt
+DateTime / TIMESTAMP(3)
+NN
+status
+String / TEXT
+NN
+attempts
+Int / INTEGER
+NN
+claimedAt
+DateTime / TIMESTAMP(3)
+NULL
+sentAt
+DateTime / TIMESTAMP(3)
+NULL
+UQ1 (citaId, kind, audience, appointmentAt)
+R13 · citaId → Cita.id
+IDX (status, dueAt)
+CHECK: 3 · TRG: 0 · Detalle en informe
+Review
+Reseña
+Campo / claves
+Prisma / PostgreSQL
+Nulo
+id PK
+Int / INTEGER
+NN
+citaId UQ / FK R14
+String / TEXT
+NN
+clienteId FK R15
+Int / INTEGER
+NN
+barberoId FK R16
+Int / INTEGER
+NN
+puntuacion
+Int / INTEGER
+NN
+comentario
+String / TEXT
+NN
+publicarComentario
+Boolean / BOOLEAN
+NN
+fecha_publicacion
+DateTime / TIMESTAMP(3)
+NN
+R14 · citaId → Cita.id
+R15 · clienteId → User.id
+R16 · barberoId → BarberProfile.id
+IDX no único (barberoId, fecha_publicacion)
+CHECK: 2 · TRG: 1 · Detalle en informe
+id autoincremental · publicarComentario DEFAULT false
+ClientAttendance
+Asistencia del cliente
+Campo / claves
+Prisma / PostgreSQL
+Nulo
+citaId PK / FK R17
+String / TEXT
+NN
+clienteId FK R18
+Int / INTEGER
+NN
+asistio
+Boolean / BOOLEAN
+NN
+fecha_confirmacion
+DateTime / TIMESTAMP(3)
+NN
+R17 · citaId → Cita.id
+R18 · clienteId → User.id
+CHECK: 0 · TRG: 1 · Detalle en informe
+CitaCambioEstado
+Cambio de estado de cita
+Campo / claves
+Prisma / PostgreSQL
+Nulo
+id PK
+String / TEXT
+NN
+citaId FK R11
+String / TEXT
+NN
+estadoAnterior
+CitaEstado / "CitaEstado"
+NULL
+estadoNuevo
+CitaEstado / "CitaEstado"
+NN
+fecha
+DateTime / TIMESTAMP(3)
+NN
+responsableId FK R12
+Int / INTEGER
+NULL
+origen
+String / TEXT
+NN
+R11 · citaId → Cita.id
+R12 · responsableId → User.id
+IDX (citaId, fecha)
+CHECK: 0 · TRG: 1 · Detalle en informe
+Conversation
+Conversación
+Campo / claves
+Prisma / PostgreSQL
+Nulo
+id PK
+String / TEXT
+NN
+clientId UQ1 / FK R19
+Int / INTEGER
+NN
+barberId UQ1 / FK R20
+Int / INTEGER
+NN
+createdAt
+DateTime / TIMESTAMP(3)
+NN
+updatedAt
+DateTime / TIMESTAMP(3)
+NN
+UQ1 (clientId, barberId)
+R19 · clientId → User.id
+R20 · barberId → User.id
+IDX (clientId, updatedAt)
+IDX (barberId, updatedAt)
+Message
+Mensaje
+Campo / claves
+Prisma / PostgreSQL
+Nulo
+id PK
+String / TEXT
+NN
+conversationId FK R21
+String / TEXT
+NN
+senderId FK R22
+Int / INTEGER
+NN
+content
+String / TEXT
+NN
+read
+Boolean / BOOLEAN
+NN
+createdAt
+DateTime / TIMESTAMP(3)
+NN
+R21 · conversationId → Conversation.id
+R22 · senderId → User.id
+IDX (conversationId, createdAt)
+Relaciones
+R01
+posee perfil
+R02
+presenta solicitud
+R03
+revisa solicitud
+R04
+alberga perfil
+R05
+ofrece servicio
+R06
+identifica semana
+R07
+registra bloqueo
+R08
+atiende cita
+R09
+reserva cita
+R10
+se selecciona en cita
+R11
+registra cambio
+R12
+realiza cambio
+R13
+origina correo
+R14
+recibe reseña
+R15
+registra reseña
+R16
+recibe valoración
+R17
+identifica asistencia
+R18
+confirma asistencia
+R19
+participa como cliente
+R20
+participa como barbero
+R21
+contiene mensaje
+R22
+envía mensaje
+Convenciones
+PK: clave primaria · FK: clave foránea · UQ: único · NN: sin nulos · NULL: admite nulos.
+UQ1: unicidad del conjunto indicado · PK / FK: clave compartida o parte de una PK compuesta.
+La flecha apunta a la PK referenciada. El pie de cada tabla incluye las FK de otras vistas.
+IDX: índice · CHECK: comprobación · TRG: disparador · ARCH: columna física archivada.
+ARCH usa @ignore y se excluye de Prisma Client. TIMESTAMP(3): sin zona horaria.
+Valores predeterminados, acciones referenciales y reglas completas en el Informe de verificación.
+Review · CHECK (puntuacion BETWEEN 1 AND 5) · CHECK (char_length(trim(comentario)) BETWEEN 0 AND 500).
+Review · Comentario opcional (cadena vacía) · publicarComentario autoriza la publicación del comentario.
+Review · ON UPDATE CASCADE (R14, R15, R16) · ON DELETE CASCADE (R14) y RESTRICT (R15, R16).
+Figura 6.3: Modelo relacional completo de Conce Barber Club

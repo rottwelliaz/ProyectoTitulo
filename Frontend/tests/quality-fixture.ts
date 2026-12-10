@@ -1,3 +1,4 @@
+import { statisticsFixture } from './statistics-fixture';
 import { fulfillDataTable } from './datatable-fixture';
 import { expect, type Page } from '@playwright/test';
 export const profile = { id: 10, biografia: 'Cortes clásicos y modernos en Concepción.', especialidades: ['Corte', 'Barba'], foto_perfil: null, requiereComprobante: false,
@@ -18,13 +19,13 @@ export async function qualityFixture(page: Page, role = 'cliente', theme = 'orig
     if (path === '/servicios') json = profile.servicios;
     if (path === '/lugartrabajo') json = [profile.lugarTrabajo];
     if (path === '/profesional/calendario') json = { citas: [], bloqueos: [], revision: 'quality', configuracion: { startTime: '09:00', endTime: '19:00', blockMinutes: 60 } };
-    if (path === '/profesional/estadisticas') json = { total: 0, estados: { pendiente: 0, confirmada: 0, finalizada: 0, cancelada: 0, rechazada: 0, inasistencia: 0 } };
+    if (path === '/profesional/estadisticas') json = statisticsFixture();
     if (path === '/usuarios/admin/dashboard') json = { stats: { totalUsuarios: 1, clientes: 1, barberos: 0, barberosPendientes: 0, barberosAprobados: 0, admins: 0 }, clientes: [{ ...user, rol: 'cliente' }], barberos: [], barberosPendientes: [], admins: [] };
     return fulfillDataTable(route, { json });
   });
 }
 export const qualityPages = [
-  ['/home', 'cliente'], ['/login', 'cliente'], ['/registro', 'cliente'], ['/barberos', 'cliente'], ['/barbero?barbero=10', 'cliente'], ['/booking', 'cliente'], ['/perfil', 'cliente'], ['/mis-citas', 'cliente'], ['/configuracion', 'cliente'], ['/mensajes', 'cliente'], ['/perfil-profesional', 'barbero'], ['/admin', 'admin'], ['/admin-barberos', 'admin'], ['/404', 'cliente'],
+  ['/home', 'cliente'], ['/login', 'cliente'], ['/registro', 'cliente'], ['/barberos', 'cliente'], ['/barbero?barbero=10', 'cliente'], ['/booking?barbero=10', 'cliente'], ['/perfil', 'cliente'], ['/mis-citas', 'cliente'], ['/configuracion', 'cliente'], ['/mensajes', 'cliente'], ['/perfil-profesional', 'barbero'], ['/admin', 'admin'], ['/admin-barberos', 'admin'], ['/404', 'cliente'],
 ];
 export async function ready(page: Page, path: string) {
   await page.goto(path);

@@ -1720,10 +1720,8 @@ html[data-theme='dark'] .professional-agenda, html[data-theme='dark'] .professio
 .pro-subnav button { border: 1px solid var(--pro-line); border-radius: 8px; background: var(--pro-panel-soft); color: var(--pro-text); cursor: pointer; font: inherit; font-weight: 700; padding: .7rem 1rem; }
 .pro-subnav button[aria-selected='true'] { background: #0d5bd1; border-color: #1679ff; color: #fff; }
 .pro-subnav button:focus-visible, .pro-nav-link:focus-visible { outline: 2px solid var(--pro-yellow); outline-offset: 2px; }
-.pro-view .professional-statistics { margin: 0; }
-/* Las estadísticas permanecen visibles bajo las pestañas de Mis citas. */
-#mis-citas > .professional-statistics { margin-bottom: 1rem; }
 html[data-theme='dark'] #mi-perfil .pro-specialty { color: #75b4ff; }
 @media (max-width: 1180px) { .pro-view > .pro-grid { grid-template-columns: 1fr; } }
+@media (max-width: 1180px) { .pro-root:has(#mis-citas:not([hidden])) > .panel-sidebar { position: static; } }
 @media (max-width: 760px) { #mi-perfil .pro-hero-card { grid-template-columns: 1fr; } #mi-perfil .pro-about { grid-column: auto; } .pro-subnav { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 @media (max-width: 520px) { .pro-subnav { grid-template-columns: 1fr; } }

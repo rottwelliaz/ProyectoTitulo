@@ -1,0 +1,69 @@
+Apéndice A. Definiciones y abreviaciones del Negocio
+121
+Término
+Definición
+Agenda
+Herramienta que permite organizar y consultar los horarios, bloqueos y citas de
+un profesional.
+Reserva
+Proceso mediante el cual un cliente selecciona un servicio y solicita un horario
+de atención con un profesional.
+Cita
+Registro que contiene la información de una atención, como el cliente,
+profesional, servicio, horario y estado correspondiente.
+Comprobante de transferencia
+Archivo proporcionado por el cliente como respaldo de una transferencia
+bancaria. Su incorporación no representa una verificación automática del pago.
+Solicitud profesional
+Petición realizada por un usuario para obtener acceso a las funcionalidades
+destinadas a los barberos.
+Aprobación profesional
+Proceso mediante el cual un administrador autoriza una solicitud y habilita el
+acceso a las funciones profesionales.
+Mensajería interna
+Funcionalidad que permite intercambiar mensajes entre clientes y profesionales
+dentro de la plataforma.
+Piloto
+Etapa de utilización controlada del sistema con un grupo reducido de
+participantes para comprobar su funcionamiento.
+Marcha blanca
+Período inicial de prueba y observación destinado a identificar dificultades y
+realizar ajustes antes de ampliar la utilización del sistema.
+RF
+Requisito funcional. Describe una función u operación que debe realizar el
+sistema.
+RNF
+Requisito no funcional. Define condiciones de calidad o restricciones del
+sistema, como seguridad, rendimiento y usabilidad.
+CU
+Caso de uso. Describe las interacciones entre un usuario y el sistema para
+realizar una tarea determinada.
+API REST
+Interfaz de comunicación que permite intercambiar información entre frontend y
+backend mediante solicitudes HTTP.
+JWT
+JSON Web Token. Token firmado utilizado para autenticar solicitudes y permitir
+el acceso a funciones protegidas.
+ORM
+Object-Relational Mapping. Técnica que facilita la comunicación entre el
+código de una aplicación y una base de datos relacional.
+Prisma
+Herramienta ORM utilizada en Conce Barber Club para definir el modelo de
+datos y realizar operaciones sobre PostgreSQL.
+PostgreSQL
+Sistema de gestión de bases de datos relacional utilizado para almacenar la
+información de la plataforma.
+PK
+Primary Key o clave primaria. Campo o conjunto de campos que identifica de
+manera única un registro de una tabla.
+FK
+Foreign Key o clave foránea. Campo que establece una relación entre registros
+de diferentes tablas.
+VAN
+Valor Actual Neto. Indicador financiero utilizado para evaluar la rentabilidad
+estimada de un proyecto considerando sus flujos de caja y una tasa de descuento.
+SMTP
+Simple Mail Transfer Protocol. Protocolo utilizado para enviar correos
+electrónicos.
+Nodemailer
+Biblioteca de Node.js utilizada para gestionar el envío de correos electrónicos.

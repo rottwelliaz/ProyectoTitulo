@@ -39,10 +39,10 @@ async function fixture(page: Page, url = '/booking?barbero=20') {
 test('perfil conserva barbero, muestra servicios, calendario y confirmación sin interacción', async ({ page }) => {
   const state = await fixture(page);
   await expect(page.locator('.booking-barber-card')).toHaveCount(1);
-  await expect(page.locator('.booking-barber-card')).toHaveAttribute('aria-checked', 'true');
+  await expect(page.getByRole('radiogroup')).toHaveCount(0);
   await expect(page.locator('.booking-barber-card')).toContainText('Barbero 20');
   await expect(page.locator('.booking-barber-card')).toContainText('Club 20');
-  await expect(page.locator('.booking-barber-card')).toContainText('Desde $7.000');
+  await expect(page.locator('.booking-service-card').last()).toContainText('$7.000');
   await expect(page.locator('.booking-service-card')).toHaveCount(2);
   await expect(page.locator('.booking-calendar-table')).toBeVisible();
   await expect(page.locator('#confirmacion')).toBeVisible();
@@ -77,12 +77,10 @@ for (const order of ['servicio primero', 'horario primero']) test(`selección li
 });
 
 test('cambiar de barbero descarta la agenda anterior y sus respuestas tardías', async ({ page }) => {
-  const state = await fixture(page, '/booking');
+  const state = await fixture(page, '/booking?barbero=10');
   state.delay = 500;
-  await page.locator('.booking-barber-card').first().click();
   await expect.poll(() => state.requests.includes(10)).toBe(true);
-  await page.getByRole('button', { name: 'Cambiar barbero', exact: true }).click();
-  await page.locator('.booking-barber-card').last().click();
+  await page.goto('/booking?barbero=20');
   await page.locator('.booking-calendar-cell.is-available').first().click();
   await page.locator('.booking-service-card').last().click();
   await page.waitForTimeout(550);
@@ -93,14 +91,13 @@ test('cambiar de barbero descarta la agenda anterior y sus respuestas tardías',
   expect(state.bookings[0]).toMatchObject({ path: '/api/citas/20-first/agendar', servicioId: 'beard-20' });
 });
 
-test('un perfil inexistente ofrece el selector y solo muestra el flujo tras elegir otro profesional', async ({ page }) => {
+test('un perfil inexistente ofrece volver al catálogo sin permitir el agendamiento', async ({ page }) => {
   await fixture(page, '/booking?barbero=999');
   await expect(page.getByRole('alert')).toContainText('El barbero seleccionado no está disponible');
   for (const id of ['servicios', 'horarios', 'confirmacion']) await expect(page.locator(`#${id}`)).toBeHidden();
   await expect(page.locator('.booking-barber-card.is-selected')).toHaveCount(0);
-  await page.locator('.booking-barber-card').first().click();
-  for (const id of ['servicios', 'horarios', 'confirmacion']) await expect(page.locator(`#${id}`)).toBeVisible();
-  await expect(page.getByRole('button', { name: 'Confirmar reserva', exact: true })).toBeDisabled();
+  await expect(page.getByRole('link', { name: 'Cambiar barbero', exact: true })).toHaveAttribute('href', '/barberos');
+  await expect(page.getByRole('button', { name: 'Confirmar reserva', exact: true })).toHaveCount(0);
 });
 
 for (const theme of ['light', 'dark']) for (const width of [390, 768, 1280]) test(`flujo completo ${theme} a ${width}px`, async ({ page }, info) => {

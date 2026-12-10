@@ -1,3 +1,4 @@
+import { fileURLToPath } from 'node:url';
 import { test, expect, type Page, type Route } from '@playwright/test';
 import { tableResponse } from './datatable-fixture';
 import { slotInstant } from '../src/lib/businessTime';
@@ -171,30 +172,32 @@ test('inicio de media hora dentro de ventana larga conserva selección, pago y r
   await page.route('**/api/**', async route => {
     const url = new URL(route.request().url()), path = url.pathname;
     if (path.endsWith('/auth/me')) return route.fulfill({ json: { id: 3, rol: 'cliente', nombre: 'Cliente', aprobado: true } });
-    if (path.endsWith('/citas/barberos')) return route.fulfill({ json: [{ id: 10, usuario: { nombre: 'Barbero' }, requiereComprobante: true, servicios: [{ id: 'cut', nombre_servicio: 'Corte', precio: 10000 }] }] });
+    if (path.endsWith('/citas/barberos')) return route.fulfill({ json: [{ id: 10, usuario: { nombre: 'Barbero' }, lugarTrabajo: { nombre_barberia: 'Club', direccion: 'Concepción' }, requiereComprobante: true, servicios: [{ id: 'cut', nombre_servicio: 'Corte', precio: 10000 }] }] });
     if (path.includes('/citas/disponibilidad/')) return route.fulfill({ json: { citas: [{ id: 'window@half', slotId: 'window', fecha_hora: at(570), disponibleHasta: at(600) }], servicios: [], calendario: { dias: Array.from({ length: 7 }, (_, i) => '2035-01-' + (15 + i)), horas: ['09:30'], horarios: [{ fecha: firstWeek, hora: '09:30', fecha_hora: at(570), estado: 'available', citaId: 'window@half' }], zonaHoraria: 'America/Santiago', consultadoEn: at(480) } } });
     if (path.endsWith('/window/pago')) { payment = route.request().postDataJSON(); return route.fulfill({ json: { citaId: 'window', servicioId: 'cut', barberoId: 10, bancoNombre: 'Titular', bancoRut: '11111111-1', bancoNombreBanco: 'Banco de prueba', bancoTipoCuenta: 'Vista', bancoNroCuenta: '123456', bancoCorreo: 'test@example.com' } }); }
     if (path.endsWith('/window/agendar')) { booking = route.request().postDataJSON(); return route.fulfill({ json: { id: 'booked', estado: 'confirmada' } }); }
     return route.fulfill({ json: [] });
   });
-  await page.goto('/booking'); await page.locator('.booking-barber-card').click(); await page.locator('.booking-service-card').click();
+  await page.goto('/booking?barbero=10'); await page.locator('.booking-service-card').click();
   await page.getByRole('button', { name: /lunes, 15 de enero, 09:30: Disponible/ }).click();
   await expect(page.getByText('Banco de prueba', { exact: true })).toBeVisible();
   expect(payment).toEqual({ servicioId: 'cut', fecha_hora: at(570), fin_hora: at(600) });
-  await page.locator('.booking-proof-field input').setInputFiles('tests/fixtures/profile.png');
+  await page.locator('.booking-proof-field input').setInputFiles(fileURLToPath(new URL('./fixtures/profile.png', import.meta.url)));
   await page.getByRole('button', { name: 'Confirmar reserva', exact: true }).click();
   await expect(page.getByText('Hora reservada y confirmada correctamente.')).toBeVisible();
   expect(booking.fecha_hora).toBe(at(570)); expect(booking.servicioId).toBe('cut');
 });
 
 for (const theme of ['light', 'dark']) test(`bloques 30, 45 y 60: origen real, persistencia y alineación en ${theme}`, async ({ page }, info) => {
+  // Three configurations, multiple reloads and the mobile capture share this scenario.
+  test.setTimeout(90000);
   const state = await fixture(page, 0, theme, { startTime: '08:30', endTime: '12:30', blockMinutes: 30 });
   const calendar = page.locator('#disponibilidad-profesional'), duration = calendar.getByLabel('Duración de cada bloque', { exact: true });
   expect(await duration.locator('option').allTextContents()).toEqual(['30 min', '45 min', '60 min']);
   await calendar.getByLabel('Hora de cierre', { exact: true }).selectOption('19:30');
   await expect(calendar.locator('.calendar-day').first().locator('.barber-slot')).toHaveCount(22);
   const longDayHeights = await calendar.locator('.barber-slot').evaluateAll(elements => elements.map(el => el.getBoundingClientRect().height));
-  expect(Math.max(...longDayHeights) - Math.min(...longDayHeights)).toBeLessThan(1);
+  longDayHeights.forEach(height => expect(Math.abs(height - 38)).toBeLessThanOrEqual(1));
   await calendar.getByLabel('Hora de cierre', { exact: true }).selectOption('12:30');
   for (const [minutes, times] of [
     ['30', ['08:30','09:00','09:30','10:00','10:30','11:00','11:30','12:00']],
@@ -209,9 +212,16 @@ for (const theme of ['light', 'dark']) test(`bloques 30, 45 y 60: origen real, p
     await cells.first().click(); await page.getByRole('button', { name: 'Descanso', exact: true }).click();
     await cells.nth(1).click(); await page.getByRole('button', { name: 'Bloqueado', exact: true }).click();
     const heights = await calendar.locator('.barber-slot').evaluateAll(elements => elements.map(el => el.getBoundingClientRect().height));
-    expect(Math.max(...heights) - Math.min(...heights)).toBeLessThan(1);
+    heights.forEach(height => expect(Math.abs(height - 38)).toBeLessThanOrEqual(1));
     const columns = await calendar.locator('.calendar-day').evaluateAll(elements => elements.map(el => Array.from(el.querySelectorAll('.barber-slot')).map(cell => cell.getBoundingClientRect().top)));
-    for (const column of columns) column.forEach((top, row) => expect(Math.abs(top - columns[0][row])).toBeLessThan(1));
+    for (const column of columns) {
+      expect(Math.abs(column[0] - columns[0][0])).toBeLessThanOrEqual(1);
+      column.forEach((top, row) => {
+        // Firefox can round a cell border to the adjacent CSS pixel.
+        expect(Math.abs(top - columns[0][row])).toBeLessThanOrEqual(1);
+        if (row > 0) expect(Math.abs(top - column[row - 1] - 43)).toBeLessThanOrEqual(1);
+      });
+    }
     await calendar.getByRole('button', { name: 'Guardar horarios', exact: true }).click();
     await expect(calendar.locator('.barber-slot.is-pending')).toHaveCount(0);
     const body = state.writes.at(-1);
@@ -225,10 +235,17 @@ for (const theme of ['light', 'dark']) test(`bloques 30, 45 y 60: origen real, p
       await page.setViewportSize({ width: 390, height: 844 });
       expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
       const mobileHeights = await calendar.locator('.barber-slot').evaluateAll(elements => elements.map(el => el.getBoundingClientRect().height));
-      expect(Math.max(...mobileHeights) - Math.min(...mobileHeights)).toBeLessThan(1);
+      mobileHeights.forEach(height => expect(Math.abs(height - 38)).toBeLessThanOrEqual(1));
       await page.screenshot({ path: info.outputPath(`bloques-45-mobile-${theme}.png`), fullPage: true });
       await page.setViewportSize({ width: 1280, height: 720 });
     }
+    await expect(duration).toBeDisabled();
+    for (const stateClass of ['is-break', 'is-booking']) {
+      await calendar.locator('.calendar-day').first().locator(`.barber-slot.${stateClass}`).click();
+      await page.getByRole('button', { name: 'Disponible', exact: true }).click();
+    }
+    await calendar.getByRole('button', { name: 'Guardar horarios', exact: true }).click();
+    await expect(duration).toBeEnabled();
   }
   await duration.selectOption('45'); await calendar.getByRole('button', { name: 'Guardar horarios', exact: true }).click();
   await expect(calendar.locator('.barber-slot.is-pending')).toHaveCount(0);
@@ -238,49 +255,56 @@ for (const theme of ['light', 'dark']) test(`bloques 30, 45 y 60: origen real, p
   await calendar.screenshot({ path: info.outputPath(`bloques-${theme}.png`) });
 });
 
-test('un borrador de 30 minutos no se amplía al seleccionar 45, y el cierre nunca se sobrepasa', async ({ page }) => {
+test('una disponibilidad en borrador se alinea al bloque vigente sin superar el cierre', async ({ page }) => {
   const state = await fixture(page), calendar = page.locator('#disponibilidad-profesional');
   await calendar.locator('.barber-slot').first().click(); await page.getByRole('button', { name: 'Disponible', exact: true }).click();
+  await expect(calendar.locator('.barber-slot').first()).toHaveAttribute('title', /Disponible 09:00–09:30/);
   await calendar.getByLabel('Duración de cada bloque', { exact: true }).selectOption('45');
-  await expect(calendar.locator('.barber-slot').first()).toHaveAttribute('title', /Disponibilidad parcial/);
+  await expect(calendar.locator('.barber-slot').first()).toHaveAttribute('title', /Disponible 09:00–09:45.*Cambio pendiente/);
   await calendar.getByRole('button', { name: 'Guardar horarios', exact: true }).click();
   await expect(calendar.locator('.barber-slot.is-pending')).toHaveCount(0);
-  expect(state.writes[0].bloques).toEqual([{ inicio: at(540), fin: at(570) }]);
-  await calendar.getByRole('button', { name: 'Habilitar semana', exact: true }).click();
-  await calendar.getByRole('button', { name: 'Guardar horarios', exact: true }).click();
-  await expect.poll(() => state.writes.length).toBe(2);
-  const monday = state.writes[1].bloques.filter((b: any) => b.inicio.slice(0, 10) === firstWeek);
-  expect(monday).toEqual([{ inicio: at(540), fin: at(585) }, { inicio: at(585), fin: at(630) }]);
+  const expected = Array.from({ length: 7 }, (_, offset) => `2035-01-${15 + offset}`).flatMap(day =>
+    [{ inicio: at(540, day), fin: at(585, day) }, { inicio: at(585, day), fin: at(630, day) }]);
+  expect([...state.writes[0].bloques].sort((a, b) => a.inicio.localeCompare(b.inicio))).toEqual(expected);
+  await page.reload();
+  await expect(calendar.locator('.barber-slot.is-available')).toHaveCount(expected.length);
+  await expect(calendar.locator('.calendar-pending-message')).toHaveCount(0);
+  expect(state.writes).toHaveLength(1);
 });
 
-test('cambiar 30 → 45 → 60 conserva las reservas y las horas pasadas inhabilitadas', async ({ page }) => {
-  await fixture(page, 60);
+test('una reserva de 60 minutos bloquea los cambios y las horas iniciadas quedan inhabilitadas', async ({ page }) => {
+  const state = await fixture(page, 60);
   const calendar = page.locator('#disponibilidad-profesional');
-  for (const minutes of ['45', '60', '30']) {
-    await calendar.getByLabel('Duración de cada bloque', { exact: true }).selectOption(minutes);
-    await expect(calendar.locator('.barber-slot.is-reserved').first()).toContainText('09:00–10:00');
-    await expect(calendar.locator('.barber-slot.is-reserved').first()).toBeDisabled();
-  }
+  const duration = calendar.getByLabel('Duración de cada bloque', { exact: true });
+  await expect(duration).toBeDisabled();
+  await expect(duration).toHaveValue('30');
+  await expect(calendar.locator('.barber-slot.is-reserved').first()).toContainText('09:00–10:00');
+  await expect(calendar.locator('.barber-slot.is-reserved').first()).toBeDisabled();
   await page.clock.setFixedTime(new Date(at(555)));
-  await calendar.getByLabel('Duración de cada bloque', { exact: true }).selectOption('45');
+  await page.reload();
   await expect(calendar.locator('.calendar-day').first().locator('.barber-slot').first()).toBeDisabled();
+  await expect(duration).toBeDisabled();
+  expect(state.writes).toHaveLength(0);
 });
 
 for (const minutes of [30, 45, 60]) for (const theme of ['light', 'dark']) test(`pendiente complementario: ${minutes} minutos en ${theme}`, async ({ page }, info) => {
+  test.setTimeout(90000); // Includes a failed save, a retry and a reload with the persisted settings.
   await page.setViewportSize({ width: 1280, height: 1100 });
   const state = await fixture(page, 0, theme, { startTime: '09:00', endTime: '13:00', blockMinutes: minutes });
   const calendar = page.locator('#disponibilidad-profesional'), monday = calendar.locator('.calendar-day').first();
-  await calendar.getByRole('button', { name: 'Habilitar semana', exact: true }).click();
   const cells = monday.locator('.barber-slot');
-  for (const [index, label] of [[1, 'Bloqueado'], [2, 'Descanso']] as const) {
+  const closing = calendar.getByLabel('Hora de cierre', { exact: true });
+  await closing.selectOption('14:00');
+  const emptyRow = cells.last();
+  await expect(emptyRow).toHaveClass(/is-unconfigured.*is-pending/);
+  for (const [index, label] of [[0, 'Disponible'], [1, 'Bloqueado'], [2, 'Descanso']] as const) {
     await cells.nth(index).click(); await page.getByRole('button', { name: label, exact: true }).click();
   }
   await expect(cells.nth(0)).toHaveClass(/is-available.*is-pending/);
   await expect(cells.nth(1)).toHaveClass(/is-booking.*is-pending/);
   await expect(cells.nth(2)).toHaveClass(/is-break.*is-pending/);
-  // Extending the hours keeps existing edits and marks the new, empty row.
-  await calendar.getByLabel('Hora de cierre', { exact: true }).selectOption('14:00');
-  const emptyRow = cells.last();
+  // The new hour remains pending and draft blocks lock the configuration.
+  await expect(closing).toBeDisabled();
   await expect(emptyRow).toHaveClass(/is-unconfigured.*is-pending/);
   await expect(calendar.locator('.calendar-pending-message')).toHaveText('Cambios pendientes de guardar');
   await expect(cells.nth(0)).toHaveCSS('background-image', /rgb\(22, 128, 58\)/);
@@ -318,20 +342,24 @@ for (const minutes of [30, 45, 60]) for (const theme of ['light', 'dark']) test(
   await expect(monday.locator('.barber-slot.is-break')).toHaveCount(1);
 });
 
-test('fila de 60 minutos combina reserva y edición pendiente sin ocultar sus colores ni detalles', async ({ page }, info) => {
-  await fixture(page, 30);
+test('una fila de 60 minutos conserva una reserva de 30 y separa la edición pendiente contigua', async ({ page }, info) => {
+  await fixture(page, 30, 'light', { ...configuration, blockMinutes: 60 });
   const calendar = page.locator('#disponibilidad-profesional'), monday = calendar.locator('.calendar-day').first();
   await monday.locator('.barber-slot').nth(1).click(); await page.getByRole('button', { name: 'Bloqueado', exact: true }).click();
   await expect(monday.locator('.barber-slot').nth(1)).toHaveClass(/is-booking.*is-pending/);
-  await calendar.getByLabel('Duración de cada bloque', { exact: true }).selectOption('60');
+  const duration = calendar.getByLabel('Duración de cada bloque', { exact: true });
+  await expect(duration).toBeDisabled();
+  await expect(duration).toHaveValue('60');
   const reserved = monday.locator('.barber-slot').first();
-  await expect(reserved).toHaveClass(/is-reserved.*is-pending/);
+  await expect(reserved).toHaveClass(/is-reserved/);
+  await expect(reserved).not.toHaveClass(/is-pending/);
   await expect(reserved).toBeDisabled();
-  await expect(reserved).toHaveCSS('background-image', /rgb\(239, 68, 68\).*50%.*rgb\(18, 97, 216\)/);
+  await expect(reserved).toHaveCSS('background-image', /rgb\(239, 68, 68\).*50%/);
+  await expect(monday.locator('.barber-slot').nth(1)).toHaveCSS('background-image', /rgb\(18, 97, 216\)/);
   await expect(reserved.locator('.slot-reservation-client')).toHaveText('Cliente agenda');
   await expect(reserved.locator('.slot-reservation-service')).toHaveText('Servicio agenda');
   await expect(reserved.locator('.slot-time')).toHaveText('09:00–09:30');
-  await expect(reserved).toHaveAttribute('title', /Cliente agenda.*Servicio agenda.*09:00–09:30.*Cambio pendiente/);
+  await expect(reserved).toHaveAttribute('title', /Cliente agenda.*Servicio agenda.*09:00–09:30/);
   await expect(reserved).toHaveCSS('height', '38px');
   const contained = await reserved.evaluate(el => {
     const box = el.getBoundingClientRect();
@@ -478,6 +506,7 @@ for (const savedMinutes of [30, 45, 60]) for (const theme of ['light', 'dark']) 
   await expect(calendar.locator('.barber-slot.is-pending')).toHaveCount(0);
   const first = calendar.locator('.barber-slot').first();
   await first.click(); await page.getByRole('button', { name: 'Bloqueado', exact: true }).click();
-  await duration.selectOption(String(target));
+  await expect(duration).toBeDisabled();
+  await expect(duration).toHaveValue(String(target));
   await expect(calendar.locator('.barber-slot.is-pending')).toHaveCount(1);
 });

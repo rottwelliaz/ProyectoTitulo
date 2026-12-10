@@ -4,7 +4,7 @@
       <h2>Mis citas</h2>
       <p>Revisa tus horas confirmadas y el historial de tus reservas.</p>
     </div>
-    <a href="/booking">Reservar otra hora</a>
+    <a href="/barberos">Reservar otra hora</a>
   </div>
 
   <div class="cbc-data-list">
@@ -93,7 +93,7 @@
               <span class="client-appointment-status is-${escapeHtml(status)}">
                 ${escapeHtml(statusLabels[status] || status)}
               </span>
-              ${reviewed.has(appointment.id) ? '<span class="client-appointment-reviewed"><span aria-hidden="true">✓</span> <span>Reseña enviada</span></span>' : ['confirmada','finalizada'].includes(status) && end && end <= new Date() ? `<a class="client-appointment-review" href="/resena?cita=${encodeURIComponent(appointment.id)}">${reviewsLoaded ? 'Confirmar atención' : 'Consultar reseña'}</a>` : ''}
+              ${reviewed.has(appointment.id) ? '<span class="client-appointment-reviewed"><span aria-hidden="true">✓</span> <span>Reseña enviada</span></span>' : ['confirmada','finalizada'].includes(status) && end && end <= new Date() ? `<a class="client-appointment-review" tabindex="0" href="/resena?cita=${encodeURIComponent(appointment.id)}">${reviewsLoaded ? 'Reseña' : 'Consultar reseña'}</a>` : ''}
               ${canCancel ? `
                 <button
                   class="client-appointment-cancel"

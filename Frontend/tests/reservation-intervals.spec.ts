@@ -7,7 +7,7 @@ test('agenda publica intervalos con fin, respeta descansos y no crea inicio a la
   await page.route('**/api/**', async route => {
     const path = new URL(route.request().url()).pathname;
     if (path.endsWith('/profesional/calendario')) return route.fulfill({ json: { citas: payload?.bloques.map((b, i) => ({ id: String(i), fecha_hora: b.inicio, disponibleHasta: b.fin, estado: 'disponible' })) || [], bloqueos: [], revision: 'test-revision', configuracion: payload?.configuracion || { startTime: '09:00', endTime: '19:00', blockMinutes: 60 } } });
-    if (path.endsWith('/auth/me')) return route.fulfill({ json: { id: 2, rol: 'barbero', nombre: 'Barbero', aprobado: true, perfilBarbero: { id: 10, requiereComprobante: false } } });
+    if (path.endsWith('/auth/me')) return route.fulfill({ json: { id: 2, rol: 'barbero', nombre: 'Barbero', aprobado: true, perfilBarbero: { id: 10, lugarTrabajo: { nombre_barberia: 'Club', direccion: 'Concepción' }, requiereComprobante: false } } });
     if (path.endsWith('/disponibilidad/semana')) {
       payload = route.request().postDataJSON();
       return route.fulfill({ json: { citas: [], omittedOccupiedBlocks: 0 } });
@@ -42,7 +42,7 @@ test('disponibilidad se consulta sin servicio y cambiarlo conserva la selección
   await page.route('**/api/**', async route => {
     const url = new URL(route.request().url());
     if (url.pathname.endsWith('/auth/me')) return route.fulfill({ json: { id: 1, rol: 'cliente', nombre: 'Cliente', aprobado: true } });
-    if (url.pathname.endsWith('/citas/barberos')) return route.fulfill({ json: [{ id: 10, usuario: { id: 2, nombre: 'Barbero' }, requiereComprobante: false, servicios: [
+    if (url.pathname.endsWith('/citas/barberos')) return route.fulfill({ json: [{ id: 10, usuario: { id: 2, nombre: 'Barbero' }, lugarTrabajo: { nombre_barberia: 'Club', direccion: 'Concepción' }, requiereComprobante: false, servicios: [
       { id: 'short', nombre_servicio: 'Corto', precio: 10000 },
       { id: 'long', nombre_servicio: 'Largo', precio: 15000 },
     ] }] });
@@ -57,8 +57,7 @@ test('disponibilidad se consulta sin servicio y cambiarlo conserva la selección
     }
     return route.fulfill({ json: [] });
   });
-  await page.goto('/booking');
-  await page.locator('.booking-barber-card').click();
+  await page.goto('/booking?barbero=10');
   await page.locator('.booking-calendar-cell.is-available').click();
   await expect(page.getByRole('button', { name: 'Confirmar reserva', exact: true })).toBeDisabled();
   await page.locator('.booking-service-card').filter({ hasText: 'Corto' }).click();

@@ -27,6 +27,7 @@ describe('organización y calendarios coherentes con PostgreSQL', { skip: !url }
   };
   const agenda = (f, day = '2035-01-15', last = '2035-01-21') => request(f.owner, `/profesional/calendario?desde=${day}&hasta=${last}`);
   const publish = (f, revision, bloques, extra = {}) => request(f.owner, '/citas/disponibilidad/semana', 'PUT', { fechaInicio: '2035-01-15', revision, configuracion: { startTime: '09:00', endTime: '12:00', blockMinutes: 30 }, bloques, bloqueos: [], ...extra });
+  const fullBlocks = (times, minutes) => times.map(time => ({ inicio: at(time), fin: new Date(Date.parse(at(time)) + minutes * 60000).toISOString() }));
   const availability = (f, service = f.short) => request(f.client, `/citas/disponibilidad/${f.profile.id}?fecha=2035-01-15&vista=semana&servicioId=${service.id}`);
   const book = (f, id, service = f.short, extra = {}) => request(f.client, `/citas/${id}/agendar`, 'PATCH', { servicioId: service.id, ...extra });
   before(async () => {
@@ -38,7 +39,7 @@ describe('organización y calendarios coherentes con PostgreSQL', { skip: !url }
 
   test('semana sin configurar, publicación ordenada, persistencia y aislamiento entre semanas', async () => {
     const f = await fixture(); const initial = await agenda(f);
-    assert.equal(initial.body.publicada, false); assert.equal(initial.body.configuracion.blockMinutes, 30);
+    assert.equal(initial.body.publicada, false); assert.equal(initial.body.configuracion.blockMinutes, 60);
     assert.equal((await availability(f)).body.citas.length, 0);
     const saved = await publish(f, initial.body.revision, [{ inicio: at('10:00'), fin: at('10:30') }, { inicio: at('09:00'), fin: at('09:30') }]);
     assert.equal(saved.status, 200, JSON.stringify(saved.body));
@@ -107,13 +108,16 @@ describe('organización y calendarios coherentes con PostgreSQL', { skip: !url }
     assert.equal((await request(f.owner, `/citas/${reservation.body.id}/historial`)).body.length, 2);
   });
 
-  test('bloqueo sobre cita activa exige confirmación explícita y conserva la cita', async () => {
+  test('un bloqueo individual rechaza citas activas incluso con confirmación y se permite después de cancelar', async () => {
     const f = await fixture(); await publish(f, (await agenda(f)).body.revision, [{ inicio: at('09:00'), fin: at('10:00') }]);
     const reservation = await book(f, (await availability(f)).body.citas[0].id);
     const body = { inicio: at('09:00'), fin: at('10:00'), tipo: 'descanso' };
     assert.equal((await request(f.owner, '/profesional/bloqueos', 'POST', body)).status, 409);
-    assert.equal((await request(f.owner, '/profesional/bloqueos', 'POST', { ...body, conservarReservas: true })).status, 201);
+    const original = await prisma.cita.findUniqueOrThrow({ where: { id: reservation.body.id } });
+    assert.equal((await request(f.owner, '/profesional/bloqueos', 'POST', { ...body, conservarReservas: true })).status, 409);
+    assert.deepEqual(await prisma.cita.findUniqueOrThrow({ where: { id: original.id } }), original);
     assert.equal((await request(f.owner, `/citas/${reservation.body.id}/estado`, 'PATCH', { estado: 'cancelada' })).status, 200);
+    assert.equal((await request(f.owner, '/profesional/bloqueos', 'POST', body)).status, 201);
     assert.equal((await availability(f)).body.citas.length, 0);
     assert.equal((await agenda(f)).body.disponibilidad.length, 0);
   });
@@ -135,7 +139,7 @@ describe('organización y calendarios coherentes con PostgreSQL', { skip: !url }
       [60, ['08:30','09:30','10:30','11:30']],
     ]) {
       const config = { startTime: '08:30', endTime: '12:30', blockMinutes: minutes };
-      const response = await publish(f, (await agenda(f)).body.revision, [{ inicio: at('08:30'), fin: at('12:30') }], { configuracion: config });
+      const response = await publish(f, (await agenda(f)).body.revision, fullBlocks(times, minutes), { configuracion: config });
       assert.equal(response.status, 200, JSON.stringify(response.body));
       assert.deepEqual((await agenda(f)).body.configuracion, config);
       const professionalDay = await agenda(f, '2035-01-16', '2035-01-16');
@@ -152,7 +156,7 @@ describe('organización y calendarios coherentes con PostgreSQL', { skip: !url }
     }
   });
 
-  test('grilla de 45 valida pago y reserva de cualquier servicio; cambiar configuración conserva citas', async () => {
+  test('grilla de 45 valida pago y reserva de cualquier servicio; una cita activa protege su configuración', async () => {
     for (const duration of [30, 60]) {
       const f = await fixture(), service = duration === 30 ? f.short : f.long;
       await publish(f, (await agenda(f)).body.revision, [{ inicio: at('08:30'), fin: at('12:30') }], { configuracion: { startTime: '08:30', endTime: '12:30', blockMinutes: 45 } });
@@ -174,9 +178,10 @@ describe('organización y calendarios coherentes con PostgreSQL', { skip: !url }
       const before = await prisma.cita.findUnique({ where: { id: reservation.body.id } });
       for (const blockMinutes of [30, 60]) {
         const revision = (await agenda(f)).body.revision;
-        assert.equal((await publish(f, revision, [{ inicio: at('08:30'), fin: at('12:30') }], { configuracion: { startTime: '08:30', endTime: '12:30', blockMinutes } })).status, 200);
+        assert.equal((await publish(f, revision, [], { configuracion: { startTime: '08:30', endTime: '12:30', blockMinutes }, conservarReservas: true })).status, 409);
         assert.deepEqual(await prisma.cita.findUnique({ where: { id: reservation.body.id } }), before);
         assert.equal((await agenda(f)).body.citas.find(c => c.id === reservation.body.id).fin, expectedEnd);
+        assert.equal((await agenda(f)).body.configuracion.blockMinutes, 45);
       }
     }
   });
@@ -205,9 +210,11 @@ describe('organización y calendarios coherentes con PostgreSQL', { skip: !url }
     }
     assert.equal(await prisma.cita.count({ where: { barberoId: f.profile.id, estado: 'confirmada' } }), 0);
     assert.ok(!(await availability(f)).body.citas.some(c => c.fecha_hora === at('12:00')));
-    await publish(f, (await agenda(f)).body.revision, [{ inicio: at('09:00'), fin: at('09:30') }], { configuracion: { startTime: '09:00', endTime: '12:30', blockMinutes: 45 } });
+    const partial = await publish(f, (await agenda(f)).body.revision, [{ inicio: at('09:00'), fin: at('09:30') }], { configuracion: { startTime: '09:00', endTime: '12:30', blockMinutes: 45 } });
+    assert.equal(partial.status, 409, JSON.stringify(partial.body));
+    assert.equal((await publish(f, (await agenda(f)).body.revision, [], { configuracion: { startTime: '09:00', endTime: '12:30', blockMinutes: 45 } })).status, 200);
+    const window = await prisma.cita.create({ data: { barberoId: f.profile.id, fecha_hora: new Date(at('09:00')), disponibleHasta: new Date(at('09:30')) } });
     assert.equal((await availability(f)).body.citas.length, 0);
-    const window = await prisma.cita.findFirst({ where: { barberoId: f.profile.id, estado: 'disponible' } });
     assert.equal((await book(f, window.id)).status, 409);
   });
 
@@ -220,9 +227,12 @@ describe('organización y calendarios coherentes con PostgreSQL', { skip: !url }
     }
     await publish(f, (await agenda(f)).body.revision, [{ inicio: at('09:00'), fin: at('12:00') }]);
     const first = await book(f, (await availability(f)).body.citas[0].id);
+    assert.equal(first.status, 200, JSON.stringify(first.body));
+    assert.equal((await request(f.client, `/citas/cliente/${first.body.id}/cancelar`, 'PATCH')).status, 200);
     const frozen = await prisma.cita.findUnique({ where: { id: first.body.id } });
-    for (const blockMinutes of [45, 60]) {
-      await publish(f, (await agenda(f)).body.revision, [{ inicio: at('09:00'), fin: at('12:00') }], { configuracion: { startTime: '09:00', endTime: '12:00', blockMinutes } });
+    for (const [blockMinutes, times] of [[45, ['09:00', '09:45', '10:30', '11:15']], [60, ['09:00', '10:00', '11:00']]]) {
+      const saved = await publish(f, (await agenda(f)).body.revision, fullBlocks(times, blockMinutes), { configuracion: { startTime: '09:00', endTime: '12:00', blockMinutes } });
+      assert.equal(saved.status, 200, JSON.stringify(saved.body));
       assert.deepEqual(await prisma.cita.findUnique({ where: { id: first.body.id } }), frozen);
       const slot = (await availability(f)).body.citas[0];
       const next = await book(f, slot.slotId || slot.id, f.long, { fecha_hora: slot.fecha_hora });

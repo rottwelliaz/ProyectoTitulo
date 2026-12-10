@@ -40,6 +40,7 @@ const descriptionId = `${menuId}-description`;
         <strong data-session-name>Usuario</strong>
         <small data-session-role>Cuenta</small>
       </span>
+      <span class="session-compact-name sr-only">Cuenta de usuario</span>
       <svg class="session-user-chevron" viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>
     </button>
     <span id={descriptionId} hidden>Abrir menú de usuario</span>
@@ -374,7 +375,10 @@ const descriptionId = `${menuId}-description`;
     color: #93c5fd;
   }
 
+  .session-compact-name { display: none; }
+
   @media (max-width: 760px) {
+    :global(.messages-topbar) .session-compact-name { display: inline; }
     .session-nav-home { margin-right: auto; }
     .session-user-copy small { display: none; }
     .session-user-copy strong { max-width: 112px; }

@@ -54,8 +54,9 @@ export default function ProfessionalCalendar() {
       <div className="professional-period"><button onClick={() => move(-1)} aria-label="Período anterior">← Anterior</button><label>Fecha del calendario<input type="date" value={date} required onChange={e => { if (e.target.value) setDate(e.target.value); }} /></label><button onClick={() => setDate(businessDate())}>Ir a hoy</button><button onClick={() => move(1)} aria-label="Período siguiente">Siguiente →</button><button type="button" className="professional-add-block" aria-controls="professional-block-form" aria-expanded={blockFormOpen} onClick={() => {
         if (!blockForm.current) return;
         blockForm.current.open = true;
-        blockForm.current.scrollIntoView({ block: 'start', behavior: 'instant' });
-        blockForm.current.querySelector('input')?.focus({ preventScroll: true });
+        const dateInput = blockForm.current.querySelector('input');
+        dateInput?.focus({ preventScroll: true });
+        dateInput?.scrollIntoView({ block: 'nearest', behavior: 'instant' });
       }}>+ Bloquear horario</button></div>
       <p className="professional-calendar-range">{formatDay(range.start, { day: 'numeric', month: 'long', year: 'numeric' })} — {formatDay(range.end, { day: 'numeric', month: 'long', year: 'numeric' })}</p>
       <ul className="professional-calendar-legend" aria-label="Estados del calendario">

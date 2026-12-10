@@ -1,0 +1,4 @@
+Capítulo 6. Diseño
+79
+Figura 6.11: Interfaz para solicitar la recuperación de contraseña
+Figura 6.12: Página principal de Conce Barber Club

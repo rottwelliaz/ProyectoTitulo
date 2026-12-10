@@ -9,6 +9,7 @@ export const privateRoutes: Record<string, readonly Role[]> = {
   '/booking': ['cliente'],
   '/mensajes': ['cliente', 'barbero'],
   '/perfil-profesional': ['barbero'],
+  '/estadisticas-profesionales': ['barbero'],
   '/admin': ['admin'],
   '/admin-barberos': ['admin'],
 };
@@ -17,7 +18,7 @@ export const normalizePath = (path: string) => path.replace(/\/index\.html$/, ''
 export const isRole = (role: unknown): role is Role => roles.includes(role as Role);
 export const roleHome = (role: Role, aprobado = true) => role === 'admin' ? '/admin' : role === 'barbero' ? (aprobado ? '/perfil-profesional' : '/perfil') : '/barberos';
 export const canAccess = (path: string, role: Role, aprobado = true) => {
-  if (role === 'barbero' && !aprobado && ['/perfil-profesional', '/mensajes'].includes(normalizePath(path))) return false;
+  if (role === 'barbero' && !aprobado && ['/perfil-profesional', '/estadisticas-profesionales', '/mensajes'].includes(normalizePath(path))) return false;
   const allowedRoles = privateRoutes[normalizePath(path)];
   return !allowedRoles || allowedRoles.includes(role);
 };

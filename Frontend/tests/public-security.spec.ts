@@ -8,6 +8,7 @@ const profile = { id: 11, biografia: 'Especialista en cortes clásicos y moderno
     { id: 'barba', nombre_servicio: 'Barba', descripcion: null, precio: 5000 }] };
 const user = { id: 1, nombre: 'Cliente', email: 'cliente@test.invalid', rol: 'cliente', aprobado: true };
 async function mockProfile(page: Page, data: unknown = profile) {
+  await page.route('**/usuarios/barberos/11/resenas?*', route => route.fulfill({ json: { total: 0, totalComentarios: 0, items: [], promedio: null } }));
   await page.route('**/usuarios/barberos/11/perfil', route => route.fulfill({ json: data }));
   await page.route('**/usuarios/barberos/11/disponibilidad?*', route => route.fulfill({ json: { citas: [{ id: 'slot', fecha_hora: '2035-01-15T15:00:00Z', disponibleHasta: '2035-01-15T16:00:00Z' }], servicios: profile.servicios } }));
 }
@@ -42,9 +43,9 @@ test('fecha y servicio actualizan disponibilidad; error, vacío y perfil inexist
   await expect(page.getByText('No hay horarios disponibles', { exact: false })).toBeVisible();
   await page.route('**/usuarios/barberos/11/disponibilidad?*', route => route.fulfill({ status: 503, json: { message: 'No se pudo consultar la disponibilidad.' } }));
   await page.getByLabel('Fecha', { exact: true }).fill('2035-01-15');
-  await expect(page.getByRole('alert')).toContainText('No se pudo consultar');
+  await expect(page.getByRole('alert').filter({ hasText: 'No se pudo consultar la disponibilidad.' })).toBeVisible();
   await page.route('**/usuarios/barberos/11/perfil', route => route.fulfill({ status: 404, json: { message: 'Este perfil no está disponible' } }));
-  await page.reload(); await expect(page.getByRole('alert')).toContainText('Este perfil no está disponible');
+  await page.reload(); await expect(page.getByRole('alert').filter({ hasText: 'Este perfil no está disponible' })).toBeVisible();
 });
 test('perfil incompleto y texto malicioso se muestran sin ejecutar HTML; vista móvil sin desborde', async ({ page }) => {
   await page.setViewportSize({ width: 375, height: 812 });
@@ -98,9 +99,12 @@ for (const theme of ['light', 'dark']) for (const length of [7, 8, 9]) {
   for (const rol of ['cliente', 'barbero']) {
     test(`registro ${rol}: ${length} caracteres en ${theme}`, async ({ page }) => {
       const calls: any[] = [];
+      let releaseResponse!: () => void;
+      const responseGate = new Promise<void>(resolve => { releaseResponse = resolve; });
       await page.addInitScript(theme => localStorage.setItem('ui-theme', theme), theme);
-      await page.route('**/api/usuarios', route => {
+      await page.route('**/api/usuarios', async route => {
         calls.push(route.request().postDataJSON());
+        await responseGate;
         return route.fulfill({ status: 201, json: { id: 2, rol } });
       });
       await page.goto('/registro');
@@ -110,14 +114,26 @@ for (const theme of ['light', 'dark']) for (const length of [7, 8, 9]) {
       await page.locator('label').filter({ has: page.locator(`[name=rol][value=${rol}]`) }).click();
       await page.locator('[name=password]').fill('x'.repeat(length));
       await expect(page.locator('[name=password]')).toHaveAttribute('minlength', '8');
-      await page.getByRole('button', { name: 'Crear cuenta', exact: true }).click();
-      if (length < 8) {
-        await expect(page.locator('.cbc-notification')).toContainText('La contraseña debe tener al menos 8 caracteres');
-        expect(calls).toHaveLength(0);
-      } else {
-        await expect(page.locator('.cbc-notification')).toContainText(rol === 'barbero' ? 'pendiente de aprobación' : 'Cuenta creada correctamente');
-        expect(calls).toHaveLength(1);
-        expect(calls[0]).toMatchObject({ rol, password: 'x'.repeat(length) });
+      if (length >= 8) await page.clock.install();
+      try {
+        await page.getByRole('button', { name: 'Crear cuenta', exact: true }).click();
+        if (length < 8) {
+          await expect(page.locator('.cbc-notification')).toContainText('La contraseña debe tener al menos 8 caracteres');
+          expect(calls).toHaveLength(0);
+        } else {
+          await expect.poll(() => calls.length).toBe(1);
+          // Allow the module to load before advancing the automatic redirect timer.
+          const browserNow = await page.evaluate(() => Date.now());
+          await page.clock.pauseAt(browserNow + 60000);
+          releaseResponse();
+          await expect(page.locator('.cbc-notification')).toContainText(rol === 'barbero' ? 'pendiente de aprobación' : 'Cuenta creada correctamente');
+          expect(calls).toHaveLength(1);
+          expect(calls[0]).toMatchObject({ rol, password: 'x'.repeat(length) });
+          await page.clock.runFor(rol === 'barbero' ? 2200 : 1000);
+          await expect(page).toHaveURL(/\/login\/?$/);
+        }
+      } finally {
+        releaseResponse();
       }
     });
   }

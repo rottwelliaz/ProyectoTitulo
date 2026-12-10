@@ -210,7 +210,7 @@ describe('bloqueo de jornada con PostgreSQL real', { skip: !url }, () => {
 
   test('navegador, API y PostgreSQL: bloqueo, recarga y desbloqueo conservan cita y bloqueo individual', { skip: !process.env.CALENDAR_TEST_FRONTEND_URL, timeout: 60000 }, async () => {
     const { chromium, expect } = require('../../Frontend/node_modules/@playwright/test');
-    const browser = await chromium.launch({ channel: 'chrome' });
+    const browser = await chromium.launch();
     try {
       const f = await fixture();
       const appointment = await prisma.cita.create({ data: { barberoId: f.profile.id, clienteId: f.client.id,

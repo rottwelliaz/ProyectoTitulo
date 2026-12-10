@@ -64,12 +64,14 @@ test('perfil público muestra promedio real y comentario como texto, sin ejecuta
 });
 test('historial distingue pendiente de evaluación y reseña enviada',async({page})=>{
   await fixture(page);await page.goto('/mis-citas');
-  await expect(page.getByRole('link',{name:'Confirmar atención',exact:true})).toHaveCount(1);
+  await expect(page.getByRole('link',{name:'Reseña',exact:true})).toHaveCount(1);
   await expect(page.getByText('Reseña enviada',{exact:true})).toBeVisible();
-  await expect(page.getByRole('link',{name:'Confirmar atención',exact:true})).toHaveAttribute('href','/resena?cita=owned');
+  await expect(page.getByRole('link',{name:'Reseña',exact:true})).toHaveAttribute('href','/resena?cita=owned');
 });
 test('confirmación positiva abre formulario y se conserva al recargar',async({page})=>{
-  await fixture(page,true,null);await page.goto('/resena?cita=owned');
+  await fixture(page,true,null);await page.goto('/mis-citas');
+  await page.getByRole('link',{name:'Reseña',exact:true}).press('Enter');
+  await expect(page).toHaveURL(/\/resena\?cita=owned$/);
   await expect(page.getByRole('heading',{name:'¿Se realizó tu atención?'})).toBeVisible();
   await expect(page.getByRole('button',{name:'Enviar evaluación'})).toHaveCount(0);
   await page.getByRole('button',{name:'Sí, recibí la atención'}).click();
@@ -147,11 +149,14 @@ for (const theme of ['original','light','dark']) for (const width of [1920,1366,
     await page.setViewportSize({width,height:width>1000?1080:844});
     await page.goto('/resena?cita=owned');
     await page.getByRole('radio',{name:'5 estrellas',exact:true}).check();
-    await page.getByLabel('Cuéntanos cómo fue tu atención').fill('Excelente atención, muy puntual y profesional.');
+    const comment = page.getByLabel('Cuéntanos cómo fue tu atención');
+    await comment.fill('Excelente atención, muy puntual y profesional.');
     const consent=page.getByRole('checkbox',{name:'Publicar mi comentario en el perfil del barbero'});
     await expect(consent).not.toBeChecked();
     await expect(page.locator('#review-privacy-state')).toContainText('Tu comentario será privado');
-    await consent.focus();await page.keyboard.press('Space');
+    await comment.press('Tab');
+    await expect(consent).toBeFocused();
+    await page.keyboard.press('Space');
     await expect(consent).toBeChecked();
     await expect(page.locator('#review-privacy-state')).toContainText('Tu comentario será público');
     await page.keyboard.press('Space');await expect(consent).not.toBeChecked();

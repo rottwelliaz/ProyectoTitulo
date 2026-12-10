@@ -74,11 +74,10 @@ import LocationPicker from '../components/LocationPicker.astro';
                 <option value="5" selected>5 km</option>
                 <option value="10">10 km</option>
                 <option value="20">20 km</option>
-                <option value="all">Todos los profesionales</option>
               </select>
             </label>
             <button id="client-map-toggle" class="nearby-toggle" type="button" aria-expanded="false" aria-controls="client-manual-location"><Map size={17} aria-hidden="true" />Elegir punto en mapa</button>
-            <button id="nearby-clear" class="nearby-toggle nearby-reset" type="button" aria-label="Continuar sin filtro geográfico" hidden><X size={16} aria-hidden="true" />Quitar filtro</button>
+            <button id="nearby-clear" class="nearby-toggle nearby-reset" type="button" hidden><X size={16} aria-hidden="true" />Quitar filtro</button>
           </div>
           <div class="nearby-feedback">
             <span id="nearby-filter-state" class="nearby-state" aria-live="polite">Filtro desactivado</span>
@@ -86,7 +85,13 @@ import LocationPicker from '../components/LocationPicker.astro';
             <p class="geo-hint">Distancias aproximadas en línea recta. Ubicación solo durante esta visita.</p>
           </div>
           <div id="client-manual-location" class="nearby-map-panel" hidden>
-            <LocationPicker id="client-location" label="Selecciona un punto en el mapa para buscar barberos cercanos" compact />
+            <LocationPicker id="client-location" label="Mapa de profesionales y punto de búsqueda" compact showClear={false} />
+            <div class="professional-map-legend" aria-label="Leyenda del mapa">
+              <span><i class="map-legend-client" aria-hidden="true"></i>Tu ubicación / punto de búsqueda</span>
+              <span><i class="map-legend-professional" aria-hidden="true"></i>Disponible para reservar</span>
+              <span><i class="map-legend-configuring" aria-hidden="true"></i>En configuración</span>
+            </div>
+            <p id="professional-map-status" class="geo-status" role="status" aria-live="polite"></p>
           </div>
         </section>
       </section>
@@ -121,11 +126,13 @@ import LocationPicker from '../components/LocationPicker.astro';
 </Layout>
 
 <script>
+  import { activeServices, canReceiveBookings as isBookableProfile } from '../lib/bookingEligibility';
   import { escapeHtml } from '../lib/html';
   import { formatPrice } from '../lib/formatPrice';
   import { API_URL, getSession } from '../lib/session';
   import { safePhotoUrl, setPhotoBackground } from '../lib/profilePhoto';
   import { createLocationPicker } from '../lib/locationPicker';
+  import { createProfessionalMap, type ProfessionalMapState } from '../lib/professionalMap';
   import { currentPosition, haversineKm, validCoordinates, type Coordinates } from '../lib/geolocation';
   const PAGE_SIZE = 8;
 
@@ -140,6 +147,7 @@ import LocationPicker from '../components/LocationPicker.astro';
   const barberPhotoSrc = grid?.dataset.photoSrc || '';
 
   interface Service {
+    activo?: boolean;
     id: string;
     nombre_servicio: string;
     descripcion?: string | null;
@@ -154,6 +162,7 @@ import LocationPicker from '../components/LocationPicker.astro';
     telefono?: string | null;
     rol: string;
     aprobado: boolean;
+    activo?: boolean;
     perfilBarbero?: {
       id?: number;
       biografia?: string | null;
@@ -172,12 +181,15 @@ import LocationPicker from '../components/LocationPicker.astro';
   let origin: Coordinates | null = null;
   let nearbyEnabled = false;
   let locationRequest = 0;
+  let selectedMapBarberId: number | null = null;
+  let professionalMap: ReturnType<typeof createProfessionalMap> | undefined;
   const nearbyToggle = document.querySelector<HTMLButtonElement>('#nearby-toggle')!;
   const distanceFilter = document.querySelector<HTMLSelectElement>('#distance-filter')!;
   const locationStatus = document.querySelector<HTMLElement>('#client-location-status')!;
   const filterState = document.querySelector<HTMLElement>('#nearby-filter-state')!;
   const mapToggle = document.querySelector<HTMLButtonElement>('#client-map-toggle')!;
   const manualMap = document.querySelector<HTMLElement>('#client-manual-location')!;
+  const mapStatus = document.querySelector<HTMLElement>('#professional-map-status')!;
   const clearNearby = document.querySelector<HTMLButtonElement>('#nearby-clear')!;
   const distanceOption = sortFilter!.querySelector<HTMLOptionElement>('[value="distance-asc"]')!;
   const distanceTo = (barber: BarberUser) => {
@@ -188,9 +200,32 @@ import LocationPicker from '../components/LocationPicker.astro';
     locationRequest++;
     nearbyToggle.removeAttribute('aria-busy');
     origin = point;
+    if (point && !nearbyEnabled) {
+      nearbyEnabled = true;
+      nearbyToggle.setAttribute('aria-pressed', 'true');
+      clearNearby.hidden = false;
+    }
     locationStatus.textContent = point ? 'Ubicación manual seleccionada.' : 'Sin ubicación seleccionada. Puedes continuar sin filtro.';
     updateGeographicResults();
-  });
+  }, { clientMarker: true, recenterOnSelect: false, onReady: (leaflet, map) => {
+    professionalMap = createProfessionalMap(leaflet, map, selectProfessionalOnMap);
+    syncProfessionalMap(getFilteredBarbers());
+  } });
+  function setMapOpen(open: boolean) {
+    manualMap.hidden = !open;
+    mapToggle.setAttribute('aria-expanded', String(open));
+  }
+  const searchRadiusKm = () => {
+    const radius = Number(distanceFilter.value);
+    return [1, 3, 5, 10, 20].includes(radius) ? radius : 5;
+  };
+  function clearReference() {
+    locationRequest++;
+    nearbyToggle.removeAttribute('aria-busy');
+    origin = null;
+    selectedMapBarberId = null;
+    locationPicker.setValue(null);
+  }
   function updateGeographicResults() {
     filterState.textContent = !nearbyEnabled ? 'Filtro desactivado' : origin ? 'Filtro activo' : 'Esperando ubicación';
     filterState.classList.toggle('is-active', nearbyEnabled && Boolean(origin));
@@ -208,6 +243,7 @@ import LocationPicker from '../components/LocationPicker.astro';
       if (version !== locationRequest || !nearbyEnabled) return;
       origin = result.coordinates;
       locationPicker.setValue(origin);
+      setMapOpen(true);
       locationStatus.textContent = `Ubicación detectada. Precisión aproximada: ${Math.round(result.accuracy)} m.`;
       updateGeographicResults();
     } catch (error) {
@@ -220,25 +256,24 @@ import LocationPicker from '../components/LocationPicker.astro';
     nearbyToggle.setAttribute('aria-pressed', String(enabled));
     clearNearby.hidden = !enabled;
     if (!enabled) {
-      locationRequest++;
-      nearbyToggle.removeAttribute('aria-busy');
-      origin = null;
-      locationPicker.setValue(null);
+      clearReference();
       locationStatus.textContent = 'Filtro geográfico desactivado.';
-      manualMap.hidden = true;
-      mapToggle.setAttribute('aria-expanded', 'false');
+      setMapOpen(false);
     }
     updateGeographicResults();
   }
   nearbyToggle.addEventListener('click', () => {
-    setNearby(!nearbyEnabled);
-    if (nearbyEnabled) void locateClient();
+    if (nearbyToggle.getAttribute('aria-busy') === 'true') return;
+    clearReference();
+    setMapOpen(false);
+    setNearby(true);
+    void locateClient();
   });
   mapToggle.addEventListener('click', () => {
-    const open = manualMap.hidden;
-    manualMap.hidden = !open;
-    mapToggle.setAttribute('aria-expanded', String(open));
-    if (open && !nearbyEnabled) setNearby(true);
+    clearReference();
+    setNearby(true);
+    setMapOpen(true);
+    locationStatus.textContent = 'Selecciona un punto en el mapa para buscar profesionales cercanos.';
   });
   clearNearby.addEventListener('click', () => setNearby(false));
   distanceFilter.addEventListener('change', updateGeographicResults);
@@ -268,13 +303,11 @@ import LocationPicker from '../components/LocationPicker.astro';
     }
   };
 
-  const getServices = (barber: BarberUser) => barber.perfilBarbero?.servicios || [];
+  const getServices = (barber: BarberUser) => activeServices(barber.perfilBarbero?.servicios);
 
   // Reuse the professional requirements of the existing booking action.
   // Authentication controls the action, not the catalog's classification.
-  const canReceiveBookings = (barber: BarberUser) => Boolean(
-    barber.perfilBarbero?.id && getServices(barber).length > 0 && barber.perfilBarbero?.lugarTrabajo
-  );
+  const canReceiveBookings = (barber: BarberUser) => isBookableProfile(barber.perfilBarbero);
 
   const getDisplayedPhoto = (barber: BarberUser) => {
     return safePhotoUrl(barber.perfilBarbero?.foto_perfil) || safePhotoUrl(barber.foto_perfil) || barberPhotoSrc;
@@ -283,7 +316,7 @@ import LocationPicker from '../components/LocationPicker.astro';
   const getLowestPrice = (barber: BarberUser) => {
     const prices = getServices(barber)
       .map((service) => Number(service.precio))
-      .filter((price) => Number.isFinite(price));
+      .filter((price) => Number.isFinite(price) && price >= 0);
 
     return prices.length > 0 ? Math.min(...prices) : null;
   };
@@ -307,6 +340,52 @@ import LocationPicker from '../components/LocationPicker.astro';
   const getLocation = (barber: BarberUser) =>
     barber.perfilBarbero?.lugarTrabajo?.direccion ||
     'Dirección no informada';
+
+  const getRatingLabel = (profileId: number) => {
+    const rating = ratings?.[profileId];
+    return ratings === null ? 'Calificaciones no disponibles'
+      : rating?.total ? `★ ${Number(rating.promedio).toLocaleString('es-CL', { maximumFractionDigits: 2 })} estrellas (${rating.total} ${rating.total === 1 ? 'evaluación' : 'evaluaciones'})`
+      : 'Sin evaluaciones';
+  };
+
+  function syncProfessionalMap(filtered: BarberUser[]) {
+    const hasSearchPoint = nearbyEnabled && validCoordinates(origin);
+    const clientCanBook = isAuthenticated && getStoredUser()?.rol === 'cliente';
+    const professionals = hasSearchPoint ? filtered.flatMap(barber => {
+      const place = barber.perfilBarbero?.lugarTrabajo;
+      if (!validCoordinates(place)) return [];
+      const profileId = barber.perfilBarbero?.id;
+      const bookable = canReceiveBookings(barber);
+      return [{ id: barber.id, profileId: profileId && Number.isSafeInteger(profileId) && profileId > 0 ? profileId : null,
+        name: barber.nombre, workplace: barber.perfilBarbero?.lugarTrabajo?.nombre_barberia || 'Barbería no informada', address: getLocation(barber),
+        photo: getDisplayedPhoto(barber), rating: getRatingLabel(profileId || 0), distanceKm: distanceTo(barber),
+        minimumPrice: getLowestPrice(barber), bookable,
+        canBook: bookable && clientCanBook,
+        latitud: place.latitud, longitud: place.longitud }];
+    }) : [];
+    if (!professionals.some(item => item.id === selectedMapBarberId)) selectedMapBarberId = null;
+    const state: ProfessionalMapState = { professionals, origin: hasSearchPoint ? origin : null, nearby: nearbyEnabled,
+      radiusKm: hasSearchPoint ? searchRadiusKm() : null, selectedId: selectedMapBarberId };
+    professionalMap?.update(state);
+    const missing = filtered.length - professionals.length;
+    mapStatus.textContent = !hasSearchPoint ? 'Selecciona un punto de búsqueda para mostrar automáticamente los profesionales dentro del radio elegido.'
+      : professionals.length
+      ? `${professionals.length} ${professionals.length === 1 ? 'profesional en el mapa' : 'profesionales en el mapa'}. El mapa incluye todas las páginas del listado.`
+      : 'No hay profesionales con ubicación válida dentro del radio elegido con los filtros actuales.';
+    if (hasSearchPoint && missing) mapStatus.textContent += ` ${missing} ${missing === 1 ? 'profesional sin coordenadas públicas válidas' : 'profesionales sin coordenadas públicas válidas'}; puedes consultar ${missing === 1 ? 'su perfil' : 'sus perfiles'} en el listado.`;
+    manualMap.dataset.professionalCount = String(professionals.length);
+  }
+
+  function selectProfessionalOnMap(id: number) {
+    if (!nearbyEnabled || !origin) return;
+    const filtered = getFilteredBarbers();
+    const index = filtered.findIndex(barber => barber.id === id && validCoordinates(barber.perfilBarbero?.lugarTrabajo));
+    if (index < 0) return;
+    selectedMapBarberId = id;
+    currentPage = Math.floor(index / PAGE_SIZE) + 1;
+    setMapOpen(true);
+    renderBarbers();
+  }
 
   const getFavorites = () => {
     try {
@@ -345,9 +424,9 @@ import LocationPicker from '../components/LocationPicker.astro';
         ].join(' '));
 
         if (search && !searchable.includes(search)) return false;
-        if (nearbyEnabled && origin && distanceFilter.value !== 'all') {
+        if (nearbyEnabled && origin) {
           const distance = distanceTo(barber);
-          if (distance === null || distance > Number(distanceFilter.value)) return false;
+          if (distance === null || distance > searchRadiusKm()) return false;
         }
         return true;
       })
@@ -399,6 +478,7 @@ import LocationPicker from '../components/LocationPicker.astro';
 
     const favorites = getFavorites();
     const filtered = getFilteredBarbers();
+    syncProfessionalMap(filtered);
     const totalPages = Math.max(1, Math.ceil(filtered.length / PAGE_SIZE));
     currentPage = Math.min(currentPage, totalPages);
     const start = (currentPage - 1) * PAGE_SIZE;
@@ -410,7 +490,7 @@ import LocationPicker from '../components/LocationPicker.astro';
     grid.classList.toggle('is-grouped', grouped);
 
     if (visible.length === 0) {
-      grid.innerHTML = nearbyEnabled && origin && distanceFilter.value !== 'all'
+      grid.innerHTML = nearbyEnabled && origin
         ? '<p class="barbers-empty">No se encontraron profesionales dentro del radio elegido con los filtros actuales. Amplía la distancia o continúa sin filtro geográfico.</p>'
         : barbers.length === 0
         ? '<p class="barbers-empty">No hay barberos disponibles por el momento.</p>'
@@ -434,12 +514,10 @@ import LocationPicker from '../components/LocationPicker.astro';
       const groupMissingDetails = [!hasWorkplaceName, !hasAddress, !hasServices].filter(Boolean).length >= 2;
       const isConfiguring = !canReceiveBookings(barber);
       const rating = ratings?.[Number(profileId)];
-      const ratingLabel = ratings === null ? 'Calificaciones no disponibles'
-        : rating?.total ? `★ ${Number(rating.promedio).toLocaleString('es-CL', { maximumFractionDigits: 2 })} estrellas (${rating.total} ${rating.total === 1 ? 'evaluación' : 'evaluaciones'})`
-        : groupMissingDetails ? '' : 'Sin evaluaciones';
+      const ratingLabel = groupMissingDetails && ratings !== null && !rating?.total ? '' : getRatingLabel(Number(profileId));
       const profileAction = `<a class="profile-button" href="/barbero?barbero=${profileId}" data-profile-id="${profileId}">Ver perfil</a>`;
       return `
-        <article class="barber-profile-card${isConfiguring ? ' is-configuring' : ''}" data-barber-id="${barber.id}">
+        <article class="barber-profile-card${isConfiguring ? ' is-configuring' : ''}${selectedMapBarberId === barber.id ? ' is-map-selected' : ''}" data-barber-id="${barber.id}">
           <div class="barber-profile-photo">
             <span class="availability ${isConfiguring ? 'is-configuring' : ''}">${isConfiguring ? 'Perfil en configuración' : 'Con servicios'}</span>
           </div>
@@ -448,9 +526,12 @@ import LocationPicker from '../components/LocationPicker.astro';
               <div class="barber-name-row">
                 <h2>${escapeHtml(barber.nombre)}</h2>
                 ${icon.check}
+                <span class="barber-quick-actions">
+                ${nearbyEnabled && origin && validCoordinates(workplace) ? `<button class="barber-map-button" type="button" data-map-barber="${barber.id}" aria-label="Ver a ${escapeHtml(barber.nombre)} en el mapa" title="Ver en mapa" aria-pressed="${selectedMapBarberId === barber.id}">${icon.pin}</button>` : ''}
                 <button class="favorite-button ${isFavorite ? 'is-active' : ''}" type="button" data-favorite-id="${barber.id}" aria-label="Guardar a ${escapeHtml(barber.nombre)}" aria-pressed="${isFavorite}">
                   ${icon.heart}
                 </button>
+                </span>
               </div>
               ${hasWorkplaceName || !groupMissingDetails ? `<p class="barber-meta barber-workplace">${escapeHtml(workplace?.nombre_barberia || 'Barbería no informada')}</p>` : ''}
               ${distance !== null ? `<p class="barber-distance">${icon.pin}<span>Aproximadamente a ${distance.toLocaleString('es-CL', { minimumFractionDigits: 1, maximumFractionDigits: 1 })} km</span></p>` : ''}
@@ -527,7 +608,7 @@ import LocationPicker from '../components/LocationPicker.astro';
       }
 
       if (!Array.isArray(data)) throw new Error('Respuesta de catálogo inválida.');
-      barbers = data.filter((barber) => barber?.rol === 'barbero' && barber.aprobado === true);
+      barbers = data.filter((barber) => barber?.rol === 'barbero' && barber.aprobado === true && barber.activo !== false);
       try {
         const response = await fetch(`${API_URL}/usuarios/barberos/calificaciones`);
         if (response.ok) ratings = Object.fromEntries((await response.json()).map((item: { barberoId: number }) => [item.barberoId, item]));
@@ -581,6 +662,12 @@ import LocationPicker from '../components/LocationPicker.astro';
   });
 
   grid?.addEventListener('click', (event) => {
+    const mapButton = (event.target as HTMLElement).closest<HTMLButtonElement>('[data-map-barber]');
+    if (mapButton) {
+      selectProfessionalOnMap(Number(mapButton.dataset.mapBarber));
+      manualMap.scrollIntoView({ behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth', block: 'nearest' });
+      return;
+    }
     const favoriteButton = (event.target as HTMLElement).closest<HTMLButtonElement>('[data-favorite-id]');
     if (!favoriteButton) return;
 
@@ -594,7 +681,8 @@ import LocationPicker from '../components/LocationPicker.astro';
     }
 
     saveFavorites(favorites);
-    renderBarbers();
+    favoriteButton.classList.toggle('is-active', favorites.has(id));
+    favoriteButton.setAttribute('aria-pressed', String(favorites.has(id)));
   });
 
   if (isAuthenticated) {
@@ -604,4 +692,5 @@ import LocationPicker from '../components/LocationPicker.astro';
     }).catch(() => undefined);
   }
   void loadBarbers();
+  window.addEventListener('pagehide', event => { if (!event.persisted) professionalMap?.destroy(); });
 </script>

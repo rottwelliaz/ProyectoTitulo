@@ -1,3 +1,4 @@
+import { fileURLToPath } from 'node:url';
 import { bookingAvailability } from './booking-fixture';
 import { test, expect, type Page } from '@playwright/test';
 
@@ -10,7 +11,7 @@ async function prepare(page: Page, requiresProof = true, paymentStatus = 200, de
   await page.route('**/api/**', async route => {
     const path = new URL(route.request().url()).pathname;
     if (path.endsWith('/auth/me')) return route.fulfill({ json: { id: 1, rol: 'cliente', nombre: 'Cliente', aprobado: true } });
-    if (path.endsWith('/citas/barberos')) return route.fulfill({ json: [10, 20].map(id => ({ id, usuario: { nombre: `Barbero ${id}` }, requiereComprobante: requiresProof, servicios: [{ id: `service-${id}`, nombre_servicio: 'Corte', precio: 12000 }] })) });
+    if (path.endsWith('/citas/barberos')) return route.fulfill({ json: [10, 20].map(id => ({ id, usuario: { nombre: `Barbero ${id}` }, lugarTrabajo: { nombre_barberia: 'Club', direccion: 'Concepción' }, requiereComprobante: requiresProof, servicios: [{ id: `service-${id}`, nombre_servicio: 'Corte', precio: 12000 }] })) });
     if (path.includes('/citas/disponibilidad/')) return route.fulfill({ json: bookingAvailability(new URL(route.request().url()).searchParams, [{ id: `slot-${path.split('/').pop()}`, fecha_hora: slot }]) });
     if (path.endsWith('/pago')) {
       payments.push({ path, body: route.request().postDataJSON() });
@@ -22,8 +23,7 @@ async function prepare(page: Page, requiresProof = true, paymentStatus = 200, de
     if (path.endsWith('/agendar')) { bookings.push(route.request().postDataJSON()); return route.fulfill({ json: { id: 'reserved', estado: 'confirmada' } }); }
     return route.fulfill({ json: [] });
   });
-  await page.goto('/booking');
-  await page.locator('.booking-barber-card').first().click();
+  await page.goto('/booking?barbero=10');
   await page.locator('.booking-service-card').click();
   expect(payments).toHaveLength(0);
   await expect(page.getByText(bank.bancoNroCuenta)).toHaveCount(0);
@@ -37,7 +37,7 @@ test('los datos se consultan solo con servicio y horario completos y el comproba
   expect(state.payments).toEqual([{ path: '/api/citas/slot-10/pago', body: { servicioId: 'service-10', fecha_hora: state.slot, fin_hora: state.end } }]);
   const stored = await page.evaluate(() => JSON.stringify({ ...localStorage, ...sessionStorage }));
   expect(stored).not.toContain('banco'); expect(stored).not.toContain(bank.bancoNroCuenta);
-  await page.locator('.booking-proof-field input').setInputFiles('src/assets/logotesis.png');
+  await page.locator('.booking-proof-field input').setInputFiles(fileURLToPath(new URL('../src/assets/logotesis.png', import.meta.url)));
   await page.getByRole('button', { name: 'Confirmar reserva' }).click();
   await expect(page.getByText('Hora reservada y confirmada correctamente.')).toBeVisible();
   expect(state.bookings).toHaveLength(1);
@@ -55,8 +55,8 @@ test('sin comprobante no se consultan datos bancarios', async ({ page }) => {
 test('cambiar de profesional descarta respuestas bancarias tardías', async ({ page }) => {
   const state = await prepare(page, true, 200, 350);
   await expect.poll(() => state.payments.length).toBe(1);
-  await page.getByRole('button', { name: 'Cambiar barbero', exact: true }).click();
-  await page.locator('.booking-barber-card').nth(1).click();
+  await page.goto('/booking?barbero=20');
+  await expect(page.locator('.booking-service-card')).toBeVisible();
   await page.waitForTimeout(450);
   await expect(page.locator('.booking-payment')).toHaveCount(0);
   await expect(page.getByText(bank.bancoNroCuenta)).toHaveCount(0);
@@ -73,7 +73,7 @@ test('el propietario edita su cuenta sin persistirla en localStorage', async ({ 
   await page.addInitScript(() => localStorage.setItem('token', 'test'));
   await page.route('**/api/**', async route => {
     const path = new URL(route.request().url()).pathname;
-    if (path.endsWith('/auth/me')) return route.fulfill({ json: { id: 2, rol: 'barbero', nombre: 'Barbero', aprobado: true, perfilBarbero: { id: 10, requiereComprobante: true, ...bank } } });
+    if (path.endsWith('/auth/me')) return route.fulfill({ json: { id: 2, rol: 'barbero', nombre: 'Barbero', aprobado: true, perfilBarbero: { id: 10, lugarTrabajo: { nombre_barberia: 'Club', direccion: 'Concepción' }, requiereComprobante: true, ...bank } } });
     if (path.endsWith('/me/banking')) { edited = route.request().postDataJSON(); return route.fulfill({ json: { id: 10, ...bank } }); }
     return route.fulfill({ json: [] });
   });

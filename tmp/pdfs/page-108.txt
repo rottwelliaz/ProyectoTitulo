@@ -1,0 +1,45 @@
+Capítulo 7. Desarrollo del Trabajo
+99
+servicios, horarios, bloqueos de agenda y reservas. Por su parte, el panel administrativo permite consultar
+usuarios y gestionar las solicitudes de incorporación de nuevos barberos. La plataforma incluye además una
+interfaz de mensajería interna para la comunicación entre clientes y profesionales.
+La presentación visual utiliza estilos compartidos y específicos para las diferentes pantallas. También
+contempla opciones de apariencia mediante los temas Original, Claro y Oscuro, junto con una distribución
+que permite adaptar los elementos a distintos tamaños de pantalla.
+La comunicación con el backend se realiza mediante solicitudes HTTP a la API REST. La dirección de
+conexión se establece a través de la configuración del entorno, permitiendo que el frontend consulte y envíe
+información sin depender de una dirección fija incorporada directamente en sus componentes.
+En conjunto, esta organización permite mantener separadas las responsabilidades de las páginas, los
+componentes, los estilos y las funciones auxiliares. La estructura facilita el mantenimiento del código y
+permite integrar las distintas funcionalidades del sistema, conservando una navegación coherente para los
+usuarios de Conce Barber Club.
+7.2.
+Iteraciones en el desarrollo
+El desarrollo de Conce Barber Club se realizó mediante la incorporación progresiva de funcionalidades,
+comenzando con la configuración de la estructura del proyecto y avanzando hacia la implementación de los
+módulos de gestión de usuarios, servicios, reservas y administración.
+Para describir este proceso, se identificaron cuatro iteraciones principales a partir del historial de cambios
+registrado en Git. Esta organización permite presentar de manera ordenada las actividades desarrolladas,
+las dificultades abordadas y los resultados obtenidos durante la construcción del sistema. Las iteraciones
+representan etapas técnicas identificadas retrospectivamente y no corresponden necesariamente a ciclos de
+trabajo formalmente planificados.
+7.2.1.
+Primera Iteración
+La primera iteración estuvo enfocada en establecer la estructura inicial de Conce Barber Club y configurar
+los componentes necesarios para su funcionamiento. Durante esta etapa se prepararon los directorios del
+frontend y backend, junto con los archivos de configuración para ejecutar la aplicación y establecer la
+comunicación con PostgreSQL.
+Se incorporaron las tecnologías principales del proyecto, utilizando Astro y React para las interfaces,
+Node.js y Express para el servidor, y Prisma ORM para la administración de la base de datos. Asimismo, se
+configuraron los contenedores mediante Docker Compose y se desarrollaron las primeras páginas, rutas de la
+API y funciones de autenticación.
+El historial del repositorio permite identificar estos avances en los primeros cambios del proyecto. El
+commit 3ae5cb6 registra ajustes en la integración de los servicios mediante Docker Compose y mejoras en la
+documentación, mientras que ae42ecc incorpora una estructura de datos y componentes de autenticación más
+desarrollados.
+Entre las principales actividades de esta etapa se encontraron la configuración de variables de entorno, la
+conexión entre los servicios y la definición inicial de los modelos de datos. Estas tareas requirieron realizar
+ajustes en la organización del código y en los archivos de configuración para facilitar la integración de los
+distintos componentes.
+Como resultado, se estableció la base técnica del sistema, sobre la cual fue posible continuar desarrollando
+las funcionalidades destinadas a clientes, profesionales y administradores.

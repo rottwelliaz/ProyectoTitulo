@@ -28,7 +28,7 @@ for (const timezoneId of ['UTC', 'America/Santiago', 'Asia/Tokyo']) {
       await page.route('**/api/**', async route => {
         const url = new URL(route.request().url());
         if (url.pathname.endsWith('/auth/me')) return fulfillDataTable(route, { json: { id: 1, nombre: 'Cliente', rol: 'cliente', aprobado: true } });
-        if (url.pathname.endsWith('/citas/barberos')) return fulfillDataTable(route, { json: [{ id: 10, usuario: { nombre: 'Barbero' }, requiereComprobante: false, servicios: [{ id: 'cut', nombre_servicio: 'Corte', precio: 10000 }] }] });
+        if (url.pathname.endsWith('/citas/barberos')) return fulfillDataTable(route, { json: [{ id: 10, usuario: { nombre: 'Barbero' }, lugarTrabajo: { nombre_barberia: 'Club', direccion: 'Concepción' }, requiereComprobante: false, servicios: [{ id: 'cut', nombre_servicio: 'Corte', precio: 10000 }] }] });
         if (url.pathname.includes('/citas/disponibilidad/')) {
           query = url.searchParams;
           expect([...query.keys()].sort()).toEqual(['fecha', 'vista']);
@@ -38,8 +38,7 @@ for (const timezoneId of ['UTC', 'America/Santiago', 'Asia/Tokyo']) {
       });
       for (const [today, monday] of [['2026-10-29', '2026-10-26'], ['2026-12-31', '2026-12-28'], ['2026-04-02', '2026-03-30'], ['2026-09-03', '2026-08-31']]) {
         await page.clock.setFixedTime(slotInstant(today, 9 * 60));
-        await page.goto('/booking');
-        await page.locator('.booking-barber-card').click();
+        await page.goto('/booking?barbero=10');
         await page.locator('.booking-service-card').click();
         await expect.poll(() => query?.get('fecha')).toBe(monday);
         await expect(page.locator('.booking-calendar-table')).toBeVisible();
@@ -62,7 +61,7 @@ for (const timezoneId of ['UTC', 'America/Santiago', 'Asia/Tokyo']) {
       await page.route('**/api/**', async route => {
         const url = new URL(route.request().url());
         if (url.pathname.endsWith('/auth/me')) return fulfillDataTable(route, { json: { id: 1, nombre: 'Cliente', rol: 'cliente', aprobado: true } });
-        if (url.pathname.endsWith('/citas/barberos')) return fulfillDataTable(route, { json: [{ id: 10, usuario: { nombre: 'Barbero' }, requiereComprobante: false, servicios: [{ id: 'cut', nombre_servicio: 'Corte', precio: 10000 }] }] });
+        if (url.pathname.endsWith('/citas/barberos')) return fulfillDataTable(route, { json: [{ id: 10, usuario: { nombre: 'Barbero' }, lugarTrabajo: { nombre_barberia: 'Club', direccion: 'Concepción' }, requiereComprobante: false, servicios: [{ id: 'cut', nombre_servicio: 'Corte', precio: 10000 }] }] });
         if (url.pathname.includes('/citas/disponibilidad/')) {
           query = url.searchParams;
           return fulfillDataTable(route, { json: bookingAvailability(query, [{ id: 'night', fecha_hora: '2026-09-07T02:30:00Z' }]) });
@@ -70,8 +69,7 @@ for (const timezoneId of ['UTC', 'America/Santiago', 'Asia/Tokyo']) {
         if (url.pathname.endsWith('/night/agendar')) { booked = true; return fulfillDataTable(route, { json: { id: 'reservation', estado: 'confirmada' } }); }
         return fulfillDataTable(route, { json: [] });
       });
-      await page.goto('/booking');
-      await page.locator('.booking-barber-card').click();
+      await page.goto('/booking?barbero=10');
       await page.locator('.booking-service-card').click();
       await expect(page.locator('.booking-calendar-days .is-selected strong')).toHaveText('5');
       await expect.poll(() => query?.get('fecha')).toBe('2026-08-31');

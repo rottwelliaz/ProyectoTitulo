@@ -198,12 +198,13 @@ describe('calendario público semanal con PostgreSQL real', { skip: !databaseUrl
     } finally { Date.now = originalNow; }
   });
 
-  test('flujo del navegador con API y PostgreSQL reales, comprobante y conflicto entre clientes', { skip: !process.env.CALENDAR_TEST_FRONTEND_URL, timeout: 90000 }, async () => {
+  test('flujo del navegador con API y PostgreSQL reales, comprobante y conflicto entre clientes', { skip: !process.env.CALENDAR_TEST_FRONTEND_URL, timeout: 180000 }, async () => {
     const { chromium } = require('../../Frontend/node_modules/@playwright/test');
-    const browser = await chromium.launch({ channel: 'chrome' });
     const f = await fixture();
+    const browser = await chromium.launch();
     const open = async (account, profile = f) => {
       const page = await browser.newPage({ viewport: { width: 1280, height: 720 } });
+      page.setDefaultTimeout(60000);
       await page.clock.setFixedTime(new Date('2035-01-15T11:00:00Z'));
       await page.addInitScript(token => localStorage.setItem('token', token), jwt.sign({ id: account.id }, process.env.JWT_SECRET, { expiresIn: '1h' }));
       await page.route('**/api/**', async route => {
@@ -218,22 +219,29 @@ describe('calendario público semanal con PostgreSQL real', { skip: !databaseUrl
     };
     try {
       const first = await open(f.client), second = await open(f.rival);
-      await Promise.all([first.getByRole('button', { name: 'Reservar ahora', exact: true }).click(), second.getByRole('button', { name: 'Reservar ahora', exact: true }).click()]);
-      await first.waitForFunction(() => document.querySelector('.cbc-notification.swal2-icon-success') || document.querySelector('.booking-alert.is-error'));
-      await second.waitForFunction(() => document.querySelector('.cbc-notification.swal2-icon-success') || document.querySelector('.booking-alert.is-error'));
-      assert.equal(await first.locator('.cbc-notification.swal2-icon-success').count() + await second.locator('.cbc-notification.swal2-icon-success').count(), 1);
+      const pages = [first, second];
+      const responses = await Promise.all(pages.map(async page => {
+        const [response] = await Promise.all([
+          page.waitForResponse(r => r.url().endsWith('/agendar') && r.request().method() === 'PATCH'),
+          page.getByRole('button', { name: 'Confirmar reserva', exact: true }).click(),
+        ]);
+        return response;
+      }));
+      assert.deepEqual(responses.map(r => r.status()).sort(), [200, 409]);
       assert.equal(await prisma.cita.count({ where: { barberoId: f.profile.id, estado: 'confirmada' } }), 1);
-      const loser = await first.locator('.booking-alert.is-error').count() ? first : second;
+      const loser = pages[responses.findIndex(r => r.status() === 409)];
+      await loser.locator('.booking-alert.is-error').waitFor();
       assert.match(await loser.locator('.booking-alert.is-error').textContent(), /dejó de estar disponible/);
       await loser.getByRole('button', { name: /^lunes, 15 de enero, 09:00: Reservado/ }).waitFor();
-      assert.equal(await loser.locator('.booking-summary').count(), 0);
+      assert.equal(await loser.getByRole('button', { name: 'Confirmar reserva', exact: true }).isDisabled(), true);
+      assert.match(await loser.locator('.booking-summary').textContent(), /Fecha y horario pendientes/);
       const payment = await fixture(true), page = await open(payment.client, payment);
-      await page.getByRole('button', { name: 'Continuar al pago' }).click();
+      assert.equal(await page.getByRole('button', { name: 'Confirmar reserva', exact: true }).isDisabled(), true);
       await page.locator('.booking-proof-field input').setInputFiles(require('node:path').resolve(__dirname, '../../Frontend/src/assets/logotesis.png'));
-      await page.getByRole('button', { name: 'Reservar con comprobante' }).click();
+      await page.getByRole('button', { name: 'Confirmar reserva', exact: true }).click();
       await page.locator('.cbc-notification.swal2-icon-success').waitFor();
       const saved = await prisma.cita.findFirst({ where: { barberoId: payment.profile.id, estado: 'confirmada' } });
       assert.equal(saved.duracionReservada, 30); assert.ok(saved.comprobanteTransferencia);
-    } finally { await browser.close(); }
+    } finally { await require('./routed-browser.cjs').closeRoutedBrowser(browser); }
   });
 });

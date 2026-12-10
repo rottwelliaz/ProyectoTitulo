@@ -15,7 +15,7 @@
     "db:seed": "prisma db seed",
     "prisma:generate": "prisma generate",
     "prisma:migrate:dev": "prisma migrate dev --name init",
-    "test": "node --test tests/*.test.cjs"
+    "test": "node tests/run-all.cjs"
   },
   "prisma": {
     "seed": "ts-node prisma/seed.ts"

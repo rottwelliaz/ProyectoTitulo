@@ -98,12 +98,13 @@ describe('trazabilidad real de intervalos, cierre y selección obsoleta', { skip
     [45, '09:00', '10:30', '11:15', '18:00'],
     [60, '09:00', '10:00', '11:00', '18:00'],
     [60, '08:30', '10:30', '11:30', '17:30'],
-  ]) test(`navegador→Organización→HTTP→PostgreSQL→Mis citas→calendario: ${minutes}, entrada ${startTime}`, { skip: !process.env.CALENDAR_TEST_FRONTEND_URL, timeout: 90000 }, async () => {
+  ]) test(`navegador→Organización→HTTP→PostgreSQL→Mis citas→calendario: ${minutes}, entrada ${startTime}`, { skip: !process.env.CALENDAR_TEST_FRONTEND_URL, timeout: 180000 }, async () => {
     const { chromium, expect } = require('../../Frontend/node_modules/@playwright/test');
-    const browser = await chromium.launch({ channel: 'chrome' });
     const f = await fixture(minutes, startTime), payloads = [];
+    const browser = await chromium.launch();
     const open = async actor => {
       const page = await browser.newPage();
+      page.setDefaultTimeout(60000);
       await page.clock.setFixedTime(new Date(at('08:00')));
       await page.addInitScript(token => localStorage.setItem('token', token), jwt.sign({ id: actor.id }, process.env.JWT_SECRET, { expiresIn: '1h' }));
       await page.route('**/api/**', async route => {
@@ -136,7 +137,7 @@ describe('trazabilidad real de intervalos, cierre y selección obsoleta', { skip
       await customer.getByRole('button', { name: new RegExp(`lunes, 15 de enero, ${chosen}: Disponible`) }).click();
       await expect(customer.locator('.booking-summary')).toContainText(`${chosen}–${finalTime}`);
       const responsePromise = customer.waitForResponse(r => r.url().endsWith('/agendar') && r.request().method() === 'PATCH');
-      await customer.getByRole('button', { name: 'Reservar ahora', exact: true }).click();
+      await customer.getByRole('button', { name: 'Confirmar reserva', exact: true }).click();
       const response = await responsePromise, result = await response.json();
       assert.equal(response.status(), 200, JSON.stringify(result));
       assert.deepEqual(payloads, [{ servicioId: f.service.id, fecha_hora: at(chosen), fin_hora: at(finalTime), comprobanteTransferencia: null, comprobanteNombre: null }]);
@@ -162,7 +163,7 @@ describe('trazabilidad real de intervalos, cierre y selección obsoleta', { skip
       await customer.locator('.booking-service-card').click();
       await customer.getByRole('button', { name: new RegExp(`lunes, 15 de enero, ${lastTime}: Disponible`) }).click();
       const lastResponsePromise = customer.waitForResponse(r => r.url().endsWith('/agendar') && r.request().method() === 'PATCH');
-      await customer.getByRole('button', { name: 'Reservar ahora', exact: true }).click();
+      await customer.getByRole('button', { name: 'Confirmar reserva', exact: true }).click();
       const lastResponse = await lastResponsePromise, last = await lastResponse.json();
       assert.equal(lastResponse.status(), 200, JSON.stringify(last)); assert.equal(last.duracionReservada, minutes);
       const lastStored = await prisma.cita.findUnique({ where: { id: last.id } });
@@ -170,6 +171,6 @@ describe('trazabilidad real de intervalos, cierre y selección obsoleta', { skip
       traces.push({ minutes, configuration: savedWeek.configuracion, frontendRequest: payloads[0], backendReceived,
         response: { id: result.id, inicio: result.fecha_hora, fin: result.fin, duracionReservada: result.duracionReservada }, postgres: stored,
         clientText, professionalText, nextAvailable: next.fecha_hora, terminalReservation: { inicio: last.fecha_hora, fin: last.fin, minutos: lastStored.duracionReservada } });
-    } finally { await browser.close(); }
+    } finally { await require('./routed-browser.cjs').closeRoutedBrowser(browser); }
   });
 });

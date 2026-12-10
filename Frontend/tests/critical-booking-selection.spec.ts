@@ -8,7 +8,7 @@ async function fixture(page: Page, complete = true) {
   await page.route('**/api/**', async route => {
     const path = new URL(route.request().url()).pathname;
     if (path.endsWith('/auth/me')) return route.fulfill({ json: { id: 3, rol: 'cliente', nombre: 'Cliente prueba' } });
-    if (path.endsWith('/citas/barberos')) return route.fulfill({ json: [{ id: 10, usuario: { nombre: 'Barbero prueba' }, requiereComprobante: false, servicios: [{ id: 'cut', nombre_servicio: 'Corte', precio: 12000 }] }] });
+    if (path.endsWith('/citas/barberos')) return route.fulfill({ json: [{ id: 10, usuario: { nombre: 'Barbero prueba' }, lugarTrabajo: { nombre_barberia: 'Club', direccion: 'Concepción' }, requiereComprobante: false, servicios: [{ id: 'cut', nombre_servicio: 'Corte', precio: 12000 }] }] });
     if (path.includes('/citas/disponibilidad/')) return route.fulfill({ json: {
       citas: [{ id: 'same-slot', fecha_hora: start, ...(complete ? { disponibleHasta: state.end } : {}) }],
       calendario: { dias: Array.from({ length: 7 }, (_, i) => `2035-01-${15 + i}`), horas: ['10:00'], horarios: [{ fecha: '2035-01-15', hora: '10:00', fecha_hora: start, estado: 'available', citaId: 'same-slot' }], zonaHoraria: 'America/Santiago', consultadoEn: start },
@@ -16,8 +16,7 @@ async function fixture(page: Page, complete = true) {
     if (path.endsWith('/agendar')) { state.bookings++; return route.fulfill({ json: { id: 'unexpected' } }); }
     return route.fulfill({ json: [] });
   });
-  await page.goto('/booking');
-  await page.locator('.booking-barber-card').click();
+  await page.goto('/booking?barbero=10');
   await page.locator('.booking-service-card').click();
   return state;
 }

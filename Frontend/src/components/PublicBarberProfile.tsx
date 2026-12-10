@@ -2,10 +2,11 @@ import { useEffect, useState } from 'react';
 import { API_URL, getSession, type SessionUser } from '../lib/session';
 import { safePhotoUrl } from '../lib/profilePhoto';
 import { businessDate, businessTime } from '../lib/businessTime';
+import { activeServices, canReceiveBookings } from '../lib/bookingEligibility';
 import PublicReviews from './PublicReviews';
 import '../styles/reviews.css';
 
-interface Service { id: string; nombre_servicio: string; descripcion: string | null; precio: number }
+interface Service { activo?: boolean; id: string; nombre_servicio: string; descripcion: string | null; precio: number }
 interface Profile {
   id: number; biografia: string | null; especialidades: string[]; foto_perfil: string | null;
   usuario: { nombre: string; foto_perfil: string | null };
@@ -39,7 +40,8 @@ export default function PublicBarberProfile() {
         const response = await fetch(`${API_URL}/usuarios/barberos/${id}/perfil`, { signal: controller.signal });
         const data = await response.json();
         if (!response.ok) throw new Error(data.message || 'No se pudo cargar el perfil.');
-        setProfile(data); setService(data.servicios[0]?.id || '');
+        const services = activeServices<Service>(data.servicios);
+        setProfile({ ...data, servicios: services }); setService(services[0]?.id || '');
         document.title = `${data.usuario.nombre} - Conce Barber Club`;
       } catch (reason) {
         setError(controller.signal.aborted ? 'La consulta tardó demasiado. Inténtalo nuevamente.' : reason instanceof Error ? reason.message : 'No se pudo cargar el perfil.');
@@ -75,7 +77,7 @@ export default function PublicBarberProfile() {
   const photo = safePhotoUrl(profile.foto_perfil || profile.usuario.foto_perfil);
   const booking = `/booking?barbero=${profile.id}#servicios`;
   const destination = user ? booking : `/login?redirect=${encodeURIComponent(booking)}`;
-  const canBook = profile.servicios.length > 0 && !!profile.lugarTrabajo;
+  const canBook = canReceiveBookings(profile);
   return <>
     <section className="public-panel public-identity">
       {photo ? <img className="public-photo" src={photo} alt={`Fotografía de ${profile.usuario.nombre}`} referrerPolicy="no-referrer" /> : <div className="public-photo public-initial" aria-label="Sin fotografía">{profile.usuario.nombre.slice(0, 1)}</div>}

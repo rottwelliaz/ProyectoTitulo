@@ -1,0 +1,61 @@
+Apéndice D. Aspectos de Gestión del Proyecto
+131
+Área
+Trabajo documentado
+Evidencia en el informe
+Implementación
+Desarrollo de componentes de frontend y backend para cuentas,
+perfiles, servicios, agenda, reservas, mensajería, administración,
+recuperación de contraseña, notificaciones, confirmación de
+atención, evaluaciones, geolocalización y temas visuales.
+Capítulo 7, apartados 7.1 y
+7.2.
+Integración
+Conexión entre interfaz, API y PostgreSQL; configuración con
+Docker, controles de autenticación y autorización, integración de
+correo y servicios cartográficos.
+Capítulos 6 y 7.
+Verificación
+Verificación del 05-12-2026: 3.077 ejecuciones consolidadas
+aprobadas del backend y frontend.
+Capítulo 7, apartado 7.5.
+Implantación y
+documentación
+Elaboración de una estrategia de puesta en marcha y plan de
+capacitación, además de la documentación técnica del proyecto.
+Capítulos 8 y 9 y anexos.
+Los registros de Git y los entregables documentados permiten identificar las áreas abordadas y los
+productos obtenidos.
+D.4.
+Resumen de los Antecedentes de Gestión
+La Tabla D.4 sintetiza la evidencia disponible y su alcance.
+Tabla D.4: Antecedentes de gestión de Conce Barber Club
+Aspecto
+Evidencia disponible
+Limitación
+Seguimiento de actividades
+Cuatro iteraciones y referencias Git
+documentadas.
+Cronología reconstruida; no constituye una
+Carta Gantt original ni permite medir
+desviaciones de plazo.
+Complejidad funcional
+Veinte casos de uso especificados y agrupados
+cualitativamente.
+Clasificación retrospectiva, sin estimación
+formal histórica ni equivalencia directa en
+horas.
+Trabajo realizado
+Actividades y entregables identificados en los
+capítulos de análisis, diseño, desarrollo y
+pruebas.
+No existe una bitácora horaria completa para
+medir dedicación real.
+Verificación
+Estudio del 05-12-2026: 353 ejecuciones del
+backend y 2.724 del frontend aprobadas.
+Resultados consolidados de reejecuciones en
+entorno de prueba; piloto con usuarios externos
+pendiente.
+En conjunto, estos antecedentes documentan la evolución técnica de Conce Barber Club, sus principales
+entregables y las actividades de verificación realizadas.

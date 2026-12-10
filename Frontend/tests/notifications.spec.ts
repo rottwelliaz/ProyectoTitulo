@@ -178,7 +178,10 @@ async function actionFixture(page: Page, action: Action) {
 for (const action of actions) test(`${action}: cancelar/cerrar no escribe; confirmar una sola vez`, async ({ page }) => {
   const state = await actionFixture(page, action);
   for (const dismiss of ['cancelar', 'escape', 'cerrar']) {
-    await state.trigger.click();
+    await expect(state.trigger).toBeEnabled();
+    await state.trigger.focus();
+    await expect(state.trigger).toBeFocused();
+    await page.keyboard.press('Enter');
     await expect(popup(page)).toBeVisible();
     expect(state.writes()).toBe(0);
     if (dismiss === 'cancelar') await popup(page).getByRole('button', { name: 'Cancelar', exact: true }).click();

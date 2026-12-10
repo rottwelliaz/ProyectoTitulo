@@ -1,0 +1,19 @@
+Apéndice B. Recopilación de Información
+125
+Fuente de información
+Contenido analizado
+Aporte al proyecto
+Historial de desarrollo
+Modificaciones y avances registrados en Git.
+Reconstruir las principales etapas de
+implementación del proyecto.
+Pruebas y registros disponibles
+Escenarios de prueba, resultados de
+compatibilidad y verificaciones técnicas.
+Documentar las comprobaciones realizadas y las
+dificultades identificadas durante el desarrollo.
+La información recopilada relaciona los requisitos, las funcionalidades y los componentes implementados,
+y sustenta los capítulos de análisis, diseño y desarrollo. El estudio de pruebas del 5 de diciembre de 2026
+aporta los resultados consolidados del backend y frontend, resumidos en la sección 7.5. El informe técnico y
+la matriz de ejecuciones se conservan por separado del proyecto de Overleaf. El alcance de las conversaciones
+exploratorias se establece en la sección 1.1.

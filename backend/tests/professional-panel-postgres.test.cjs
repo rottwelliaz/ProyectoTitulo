@@ -113,7 +113,8 @@ describe('panel profesional con HTTP y PostgreSQL reales', { skip: !url }, () =>
     assert.equal((await request(f.owner, '/profesional/calendario?desde=2035-01-15&hasta=2035-01-15')).body.bloqueos[0].id, block.body.id);
     assert.equal((await request(f.owner, `/profesional/bloqueos/${block.body.id}`, 'DELETE')).status, 204);
     const reservation = await book(); assert.equal(reservation.status, 200);
-    assert.equal((await request(f.owner, '/profesional/bloqueos', 'POST', { inicio: start.toISOString(), fin: end.toISOString(), tipo: 'bloqueado', conservarReservas: true })).status, 201);
+    assert.equal((await request(f.owner, '/profesional/bloqueos', 'POST', { inicio: start.toISOString(), fin: end.toISOString(), tipo: 'bloqueado', conservarReservas: true })).status, 409);
+    assert.equal(await prisma.agendaBloqueo.count({ where: { barberoId: f.profile.id } }), 0);
     assert.equal((await prisma.cita.findUnique({ where: { id: reservation.body.id } })).estado, 'confirmada');
   });
 

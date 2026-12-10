@@ -1,6 +1,6 @@
-import {test,expect} from '@playwright/test';import {protect} from './audit-20261127-safety';
+import {test,expect,type Page,type BrowserContext} from '@playwright/test';import {protect} from './audit-20261127-safety';
 const found={direccion:'Los Copihues, Concepción, Chile',latitud:-36.84,longitud:-73.01};
-async function fixture(page,context,theme='original',existing=true){
+async function fixture(page: Page,context: BrowserContext,theme='original',existing=true){
  await protect(context);let place:any=existing?{id:3,nombre_barberia:'Club',direccion:'Centro 123',latitud:-36.827,longitud:-73.05}:null;
  const state={searches:[] as string[],writes:[] as any[],results:[found],reverse:0,fail:0,delay:null as null|Promise<void>};
  await page.addInitScript(t=>{localStorage.setItem('token','test');localStorage.setItem('ui-theme',t);},theme);
@@ -50,7 +50,11 @@ for(const endpoint of ['buscar-direccion','direccion'])test(`HTML response from 
  const s=await fixture(page,context);const input=page.locator('[name=direccion]'),root=page.locator('#workplace-location');
  await page.route(`**/api/lugartrabajo/${endpoint}`,r=>r.fulfill({status:404,contentType:'text/html',body:'<!DOCTYPE html><html><body>Cannot POST</body></html>'}));
  await input.fill('Plaza de dinosaurios');
- await page.locator(endpoint==='buscar-direccion'?'#search-workplace-address':'#lookup-workplace-address').click();
+ const [response] = await Promise.all([
+   page.waitForResponse(r => new URL(r.url()).pathname === `/api/lugartrabajo/${endpoint}` && r.request().method() === 'POST'),
+   page.locator(endpoint==='buscar-direccion'?'#search-workplace-address':'#lookup-workplace-address').click(),
+ ]);
+ expect(response.status()).toBe(404);
  const status=page.locator('#workplace-address-status');await expect(status).toContainText('No se pudo consultar el servicio de direcciones');
  await expect(status).not.toContainText(/Unexpected token|DOCTYPE|Cannot POST|JSON/);
  await expect(input).toHaveValue('Plaza de dinosaurios');await expect(root).toHaveAttribute('data-latitud','-36.827');

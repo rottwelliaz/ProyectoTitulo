@@ -41,7 +41,7 @@ html[data-theme='dark'] {
 .nearby-controls label { display: flex; align-items: center; min-width: 0; max-width: 100%; }
 .nearby-controls .nearby-radius { gap: 7px; }
 .nearby-radius > span { color: var(--geo-muted); font-size: .875rem; }
-.nearby-controls select { background: var(--geo-input); color: var(--geo-text); border: 1px solid var(--geo-border); border-color: var(--geo-border) !important; border-radius: 8px; font: inherit; font-size: .875rem; min-height: 44px; padding: 10px; width: 200px; max-width: 100%; }
+.nearby-controls select { background: var(--geo-input); color: var(--geo-text); border: 1px solid var(--geo-border); border-color: var(--geo-border) !important; border-radius: 8px; font: inherit; font-size: .875rem; height: 44px; padding: 10px; width: 200px; max-width: 100%; }
 .nearby-feedback { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 16px; }
 .nearby-state { border: 1px solid var(--geo-border); border-radius: 999px; color: var(--geo-muted); font-size: .75rem; line-height: 1.4; padding: 3px 8px; }
 .nearby-state.is-active { border-color: var(--geo-success-line); color: var(--geo-success); }
@@ -67,4 +67,67 @@ html[data-theme='dark'] {
   .geo-map { height: 250px; }
   .location-picker.is-compact .geo-map { height: 240px; }
   .nearby-controls .nearby-reset { margin-left: 0; }
+}
+
+/* Catalog overlays reuse the existing Leaflet map and public workplace points. */
+.geo-client-marker span { background: #1261d8; border: 4px solid #fff; box-shadow: 0 0 0 7px rgb(18 97 216 / 28%); }
+.nearby-map-panel .location-picker.is-compact .geo-map { height: 360px; }
+.nearby-map-panel .geo-actions .leaflet-control-zoom { border: 1px solid var(--geo-border); box-shadow: none; display: flex; float: none; margin: 0; z-index: auto; }
+.nearby-map-panel .geo-actions .leaflet-control-zoom a { background: var(--geo-surface); border: 0; color: var(--geo-text); height: 44px; line-height: 44px; text-decoration: none; width: 44px; }
+.nearby-map-panel .geo-actions .leaflet-control-zoom a + a { border-left: 1px solid var(--geo-border); }
+.nearby-map-panel .geo-actions .leaflet-control-zoom a:focus-visible { outline: 3px solid var(--geo-accent); outline-offset: 2px; }
+.professional-map-legend { align-items: center; display: flex; flex-wrap: wrap; gap: 10px 18px; color: var(--geo-text); font-size: .78rem; padding: 12px 4px 0; }
+.professional-map-legend > span { align-items: center; display: inline-flex; gap: 8px; line-height: 1.5; }
+.professional-map-legend i { display: inline-block; flex: 0 0 12px; height: 12px; width: 12px; }
+.map-legend-client { background: #1261d8; border: 2px solid #fff; border-radius: 50%; }
+.map-legend-professional { background: #ffc928; border: 1px solid #062544; transform: rotate(-45deg); border-radius: 2px; }
+.map-legend-configuring { background: #cbd5e1; border: 1px dashed #062544; transform: rotate(-45deg); border-radius: 2px; }
+#professional-map-status { color: var(--geo-muted); padding: 0 4px; }
+.professional-map-marker { background: transparent; border: 0; cursor: pointer; }
+.professional-map-pin { align-items: center; background: #ffc928; border: 2px solid #fff0a3; border-radius: 50% 50% 50% 4px; box-shadow: 0 2px 6px #03152d99; color: #062544; display: flex; height: 34px; justify-content: center; margin: 2px 3px 0; transform: rotate(-45deg); width: 34px; }
+.professional-map-pin svg { fill: none; height: 24px; width: 24px; stroke: currentColor; stroke-width: 2; stroke-linecap: round; transform: rotate(45deg); }
+.professional-map-marker.is-configuring .professional-map-pin { background: #cbd5e1; border: 2px dashed #334155; }
+.professional-map-marker.has-configuring .professional-map-pin { border-style: dashed; border-color: #f8fafc #64748b #64748b #f8fafc; }
+.professional-map-cluster-count { align-items: center; background: #062544; border: 2px solid #ffc928; border-radius: 50%; color: #fff; display: flex; font: 700 12px/1 system-ui, sans-serif; height: 24px; justify-content: center; min-width: 24px; padding: 2px; position: absolute; right: -5px; top: -8px; }
+.professional-map-marker.is-selected .professional-map-pin { outline: 4px solid #1261d8; outline-offset: 3px; }
+.professional-map-marker:focus-visible { outline: 3px solid #062544; outline-offset: 5px; border-radius: 10px; box-shadow: 0 0 0 7px #fff; }
+.professional-popup :is(.leaflet-popup-content-wrapper, .leaflet-popup-tip) { background: var(--geo-surface); color: var(--geo-text); }
+.professional-popup .leaflet-popup-content-wrapper { border: 1px solid var(--geo-border); border-radius: 12px; }
+.professional-popup .leaflet-popup-content { font: .85rem/1.5 Inter, system-ui, sans-serif; margin: 20px 16px 16px; max-width: calc(100vw - 100px); }
+.professional-popup .leaflet-popup-content p { color: var(--geo-text); margin: .55rem 0; }
+.professional-popup .leaflet-popup-content h3 { color: var(--geo-text); font-size: 1rem; line-height: 1.35; margin: 0; }
+.professional-popup a.leaflet-popup-close-button { color: var(--geo-text); height: 30px; width: 30px; font-size: 24px; }
+.map-professional-detail, .map-professional-group { min-width: 0; overflow-wrap: anywhere; }
+.map-professional-detail { display: flex; flex-direction: column; height: 100%; }
+.map-professional-summary { flex: 1 1 auto; min-height: 0; overflow-y: auto; scrollbar-width: thin; }
+.map-professional-summary:focus-visible { outline: 2px solid var(--geo-accent); outline-offset: -2px; }
+.map-professional-header { align-items: center; display: flex; gap: 10px; }
+.map-professional-photo { background: var(--geo-input); border: 1px solid var(--geo-border); border-radius: 8px; flex: 0 0 56px; height: 56px; object-fit: contain; width: 56px; }
+.map-professional-identity { min-width: 0; }
+.professional-popup .map-professional-identity p { color: var(--geo-muted); margin: 4px 0 0; }
+.professional-popup .map-professional-price { color: var(--geo-accent); font-weight: 750; }
+.professional-popup .map-professional-configuration { color: var(--geo-muted); }
+.map-professional-actions { display: flex; flex: 0 0 auto; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
+.map-professional-actions a { align-items: center; border: 1px solid var(--geo-border); border-radius: 8px; display: inline-flex; flex: 1 1 100px; font-size: .8rem; font-weight: 750; justify-content: center; min-height: 44px; padding: 8px 10px; text-align: center; text-decoration: none; }
+.map-professional-actions .map-profile-link { background: #1261d8; border-color: #1261d8; color: #fff; }
+.map-professional-actions .map-book-link { background: #ffc928; border-color: #ffc928; color: #062544; }
+.map-professional-choices { display: grid; gap: 8px; list-style: none; margin: 12px 0 0; padding: 0; }
+.map-professional-choice { background: var(--geo-input); border: 1px solid var(--geo-border); border-radius: 8px; color: var(--geo-text); cursor: pointer; display: grid; font: inherit; gap: 3px; min-height: 44px; padding: 10px; text-align: left; width: 100%; }
+.map-professional-choice small { color: var(--geo-muted); }
+.professional-popup :is(a, button):focus-visible { outline: 3px solid var(--geo-accent); outline-offset: 2px; }
+.map-professional-detail:focus-visible, .map-professional-group:focus-visible { outline: 2px solid var(--geo-accent); outline-offset: 3px; }
+.barber-quick-actions { align-items: center; display: inline-flex; gap: 4px; }
+.barber-name-row .barber-map-button { align-items: center; background: transparent; border: 1px solid var(--geo-border); border-radius: 8px; color: var(--geo-text); display: inline-flex; flex: 0 0 30px; height: 32px; justify-content: center; padding: 4px; width: 30px; }
+.barber-name-row .barber-map-button svg { color: inherit; height: 18px; width: 18px; }
+.barber-name-row .barber-map-button[aria-pressed='true'] { background: #1261d8; border-color: #1261d8; color: #fff; }
+.barber-name-row .barber-map-button:focus-visible { outline: 3px solid var(--geo-accent); outline-offset: 2px; }
+.barber-profile-card.is-map-selected { outline: 3px solid var(--geo-accent); outline-offset: 2px; }
+@media (max-width: 1180px) {
+  /* Keep the catalog map and its popup reachable below the mobile navigation. */
+  .barbers-page[data-client-panel] > .panel-sidebar { position: static; }
+}
+@media (max-width: 600px) {
+  .nearby-map-panel .location-picker.is-compact .geo-map { height: 340px; }
+  .professional-map-legend { gap: 8px 12px; }
+  .professional-popup .leaflet-popup-content { margin: 20px 12px 12px; }
 }

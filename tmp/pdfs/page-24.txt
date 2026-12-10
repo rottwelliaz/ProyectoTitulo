@@ -1,0 +1,88 @@
+Capítulo 3. Especificación de Requerimientos – Producto de Software
+15
+Tabla 3.1: Identificación de usuarios del sistema
+Usuario
+Descripción
+Funciones principales
+Privilegio
+Visitante
+Persona que accede
+a la plataforma sin
+iniciar sesión.
+Consultar perfiles públicos de profesionales aprobados, servicios
+disponibles y horarios de atención.
+Acceso público.
+Cliente
+Usuario registrado
+que busca contra-
+tar servicios de
+barbería o estética.
+Gestionar su perfil, consultar profesionales, realizar reservas,
+revisar y cancelar sus citas permitidas, utilizar la mensajería
+interna y solicitar acceso como profesional.
+Acceso a funcio-
+nes de cliente y
+gestión de infor-
+mación propia.
+Barbero
+Profesional regis-
+trado y aprobado
+para ofrecer servi-
+cios mediante la
+plataforma.
+Administrar su perfil profesional, lugar de trabajo, servicios,
+precios, horarios, bloqueos de agenda, reservas, datos bancarios y
+conversaciones con clientes. Consultar sus estadísticas.
+Acceso a funcio-
+nes profesionales
+y administra-
+ción de recursos
+propios.
+Administrador
+Usuario encargado
+de supervisar y
+gestionar determi-
+nados procesos de
+la plataforma.
+Revisar solicitudes de registro profesional, aprobar o rechazar so-
+licitudes, administrar cuentas de usuarios y consultar información
+del panel administrativo.
+Acceso a funcio-
+nes administrati-
+vas autorizadas.
+Cabe destacar que los usuarios que solicitan registrarse como profesionales deben contar con la aprobación
+del administrador antes de acceder a las funcionalidades correspondientes al rol de barbero. Mientras la
+solicitud se encuentre pendiente, mantienen los permisos asociados al rol de cliente.
+Asimismo, el sistema establece restricciones de acceso según el rol y la relación del usuario con la
+información solicitada, evitando que los clientes y profesionales puedan administrar recursos pertenecientes a
+otros usuarios sin autorización.
+3.4.
+Requerimientos Funcionales
+Tabla 3.2: Requerimientos funcionales del software
+ID
+Módulo
+El sistema debe
+RF_01
+Registro
+El visitante debe poder registrar una cuenta ingresando obligatoriamente nombre,
+correo electrónico, contraseña y teléfono. El sistema debe validar los datos,
+verificar que el correo no se encuentre registrado y crear la cuenta con el rol de
+cliente. El usuario podrá solicitar su habilitación como barbero, la cual quedará
+pendiente de revisión administrativa hasta su resolución.
+RF_02
+Autenticación
+El usuario debe poder iniciar sesión con correo y contraseña válidos; si las cre-
+denciales son correctas, el sistema debe crear una sesión y redirigirlo según su
+rol.
+RF_03
+Autenticación
+El usuario autenticado debe poder cerrar sesión; el sistema debe invalidar la
+sesión local y restringir nuevamente las funciones privadas.
+RF_04
+Perfil cliente
+El cliente debe poder consultar y actualizar sus datos de perfil; los cambios deben
+validarse antes de almacenarse.
+RF_06
+Administración
+El administrador debe poder aprobar o rechazar solicitudes de profesionales; una
+aprobación debe habilitar las funciones del rol barbero.

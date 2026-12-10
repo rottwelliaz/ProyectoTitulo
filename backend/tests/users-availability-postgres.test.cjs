@@ -130,10 +130,13 @@ describe('Grupo 4: persistencia y permisos con PostgreSQL y HTTP', { skip: !url 
     assert.equal((await request(f.owner, '/citas/disponibilidad/semana', 'PUT', week(snapshot.revision))).status, 409);
     snapshot = (await request(f.owner, calendarPath)).body;
     const old = await independent.cita.findUnique({ where: { id: booking.body.id } });
-    assert.equal((await request(f.owner, '/citas/disponibilidad/semana', 'PUT', { ...week(snapshot.revision), bloques: [], bloqueos: [{ ...window, tipo: 'bloqueado' }], conservarReservas: true })).status, 200);
+    const blocked = inicio => ({ ...week(snapshot.revision), bloques: [], bloqueos: [{ ...window, inicio, tipo: 'bloqueado' }], conservarReservas: true });
+    assert.equal((await request(f.owner, '/citas/disponibilidad/semana', 'PUT', blocked(window.inicio))).status, 409);
+    const adjacentStart = new Date(Date.parse(old.fecha_hora) + old.duracionReservada * 60000).toISOString();
+    assert.equal((await request(f.owner, '/citas/disponibilidad/semana', 'PUT', blocked(adjacentStart))).status, 200);
     assert.deepEqual(await independent.cita.findUnique({ where: { id: old.id } }), old);
     // An individual available window cannot bypass the persistent block.
-    const underneath = await prisma.cita.create({ data: { barberoId: f.profile.id, fecha_hora: new Date('2035-01-15T15:30:00Z'), disponibleHasta: new Date(window.fin) } });
+    const underneath = await prisma.cita.create({ data: { barberoId: f.profile.id, fecha_hora: new Date(adjacentStart), disponibleHasta: new Date(window.fin) } });
     assert.equal((await request(secondClient, `/citas/${underneath.id}/agendar`, 'PATCH', { servicioId: f.service.id })).status, 409);
   });
   test('eliminación definitiva borra dependencias y revoca acceso; roles y propio acceso protegidos', async () => {

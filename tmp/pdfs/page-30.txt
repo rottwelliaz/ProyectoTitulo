@@ -1,0 +1,135 @@
+Capítulo 3. Especificación de Requerimientos – Producto de Software
+21
+necesarios para actualizar las distintas vistas de la aplicación.
+La siguiente tabla presenta las principales interfaces externas de salida, identificando su código, nombre,
+datos presentados y medio de visualización.
+Tabla 3.5: Interfaces externas de salida
+ID
+Nombre
+Datos contenidos
+Medio de salida
+IS_01
+Listado de profesio-
+nales
+Nombre, fotografía, especialidades, lugar de trabajo y servicios disponi-
+bles de profesionales aprobados.
+Página web de
+catálogo.
+IS_02
+Perfil profesional
+Biografía, fotografía, especialidades, servicios, precios, lugar de trabajo
+y disponibilidad según los bloques de agenda.
+Página de perfil
+profesional.
+IS_03
+Calendario de dispo-
+nibilidad
+Fechas y horarios disponibles para realizar reservas, considerando los
+servicios, la disponibilidad y los bloqueos de agenda.
+Calendario interac-
+tivo.
+IS_04
+Confirmación de
+reserva
+Identificador de la cita, profesional, servicio, fecha, horario, duración y
+estado de la reserva.
+Pantalla de confir-
+mación y mensajes
+del sistema.
+IS_05
+Agenda del barbero
+Citas programadas, clientes asociados, servicios, fechas, horarios,
+estados y bloqueos de agenda.
+Panel profesional y
+calendario.
+IS_06
+Historial del cliente
+Reservas futuras e históricas, profesional, servicio, fecha, horario,
+ubicación y estado de cada cita.
+Panel del cliente.
+IS_07
+Panel administrativo
+Información de usuarios registrados, roles, estados de cuenta y solicitu-
+des de aprobación profesional.
+Panel de adminis-
+tración.
+IS_08
+Mensajes de valida-
+ción
+Confirmaciones de operaciones, errores de ingreso de datos, restriccio-
+nes de acceso y conflictos de disponibilidad.
+Alertas y mensajes
+en pantalla.
+IS_09
+Estadísticas profesio-
+nales
+Cantidad de citas registradas y distribución por estado dentro de un
+período determinado.
+Panel profesio-
+nal y resúmenes
+estadísticos.
+IS_10
+Mensajería interna
+Conversaciones, participantes, contenido de los mensajes, fechas de
+envío y estados de lectura.
+Interfaz web de
+mensajería.
+IS_11
+Recuperación de
+contraseña
+Mensaje de recepción de la solicitud, correo con enlace de recuperación
+cuando corresponde y confirmación del cambio de contraseña o aviso de
+enlace inválido o vencido.
+Correo electrónico
+y pantallas de
+recuperación.
+IS_12
+Confirmación de
+atención recibida
+Invitación por correo para confirmar si se recibió la atención. La interfaz
+muestra el resultado del registro y habilita la evaluación cuando el
+cliente confirma positivamente la atención.
+Correo electróni-
+co y pantalla de
+evaluación de cita.
+IS_13
+Reseñas y califica-
+ciones
+Confirmación del registro de la evaluación. El perfil público presenta
+la puntuación promedio, cantidad total de evaluaciones y comentarios
+autorizados para publicación, incluyendo el primer nombre del autor,
+puntuación y fecha.
+Pantalla de eva-
+luación y perfil
+público del profe-
+sional.
+IS_14
+Ubicación geográfica
+y búsqueda por
+proximidad
+Punto seleccionado en el mapa, estado del filtro geográfico y listado de
+profesionales con distancias aproximadas. Se muestra la ubicación del
+establecimiento cuando dispone de coordenadas registradas.
+Mapa interactivo,
+catálogo y perfil
+profesional.
+IS_15
+Aplicación del tema
+visual
+Tema aplicado a la interfaz: Original, Claro u Oscuro. Confirmación de
+la selección y almacenamiento de la preferencia cuando la operación se
+completa.
+Configuración e
+interfaz web.
+IS_16
+Resultado de elimi-
+nación administrati-
+va
+Advertencia sobre la eliminación permanente de la cuenta. Mensaje de
+confirmación o error y actualización del listado de usuarios cuando la
+operación finaliza correctamente.
+Panel adminis-
+trativo, ventana
+de confirmación
+y mensajes del
+sistema.

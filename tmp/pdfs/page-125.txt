@@ -1,0 +1,25 @@
+Capítulo 9. Conclusiones
+116
+El despliegue institucional constituyó una puesta en marcha técnica. Para una futura operación comercial
+se propone un servidor VPS de acceso público, una incorporación gradual de usuarios y un módulo de
+liquidación de comisiones, según los Capítulos 4 y 8.
+En conclusión, se alcanzó el objetivo general de desarrollar una solución web que integra las operaciones de
+gestión de servicios, agendamiento y comunicación. El trabajo proporciona una base funcional y documentada
+para su futura utilización por profesionales de Concepción, y permitió aplicar conocimientos de análisis,
+diseño, desarrollo y verificación de software a una problemática concreta.
+9.1.
+Trabajo Futuro
+Para avanzar hacia la implantación productiva de Conce Barber Club se plantean las siguientes líneas de
+trabajo:
+Realizar un piloto con clientes y profesionales de distintos sectores de Concepción, evaluar la facilidad
+de uso, la organización de las reservas y la aceptación de las condiciones comerciales.
+Mantener las pruebas del backend y frontend a medida que evolucione la plataforma. Complementar la
+verificación con pruebas de accesibilidad manual, seguridad y carga, y comprobar los respaldos y los
+servicios de correo y cartografía en el entorno productivo.
+Implementar el módulo de liquidación y cobranza mensual de comisiones descrito en el Capítulo 4, con
+registro del precio acordado, verificación de las atenciones, aplicación del tope, conciliación y gestión
+de discrepancias y documentos tributarios.
+Evaluar una eventual integración de pagos electrónicos, mecanismos de moderación de reseñas públicas
+y nuevas estadísticas profesionales sobre servicios, horarios y evolución de las atenciones.
+Estas actividades permitirían orientar las futuras mejoras a partir de la experiencia de los usuarios y
+evaluar la sostenibilidad de la plataforma en condiciones reales de operación.

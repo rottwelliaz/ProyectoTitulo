@@ -1,0 +1,53 @@
+Capítulo 2. Proyecto
+11
+Los diagramas de casos de uso emplean UML para representar actores e interacciones con el sistema
+(Object Management Group). El diseño de interfaces se apoyó en las heurísticas de Nielsen y las directrices
+WCAG 2.2 para orientar decisiones de consistencia, navegación y accesibilidad (J. Nielsen, 1994; World Wide
+Web Consortium (W3C), 2023). El alcance de las verificaciones de accesibilidad se detalla en la Sección 7.5.
+Estas referencias se utilizaron como criterios de análisis, diseño y documentación del proyecto.
+2.6.
+Técnicas y notaciones
+El trabajo comenzó con la revisión de información relacionada con la gestión de reservas y con el análisis
+de herramientas similares. Posteriormente, las funciones del software se organizaron mediante requisitos y
+casos de uso. Estas técnicas permitieron pasar de una necesidad general, como consultar horas disponibles, a
+operaciones concretas que podían ser diseñadas e implementadas.
+La revisión documental se complementó con conversaciones exploratorias no estructuradas con dos
+barberos de Concepción, orientadas a comprender el contexto de agendamiento descrito en el Capítulo 1 y el
+Anexo B.
+Los casos de uso UML representaron las interacciones de los actores y los modelos de datos definieron
+las entidades y sus relaciones. La revisión del repositorio permitió examinar rutas, componentes, validaciones
+y operaciones de persistencia; las pruebas técnicas aportaron evidencia sobre los escenarios evaluados.
+Las verificaciones exploratorias mediante cinco cuentas de clientes, barberos y administrador complemen-
+taron las pruebas técnicas. Los procedimientos y resultados se describen en los Capítulos 7 y 8.
+El historial de Git permitió reconstruir las etapas de desarrollo y relacionar los cambios del código con las
+funcionalidades incorporadas.
+La Tabla 2.2 presenta las principales técnicas y notaciones consideradas durante el desarrollo del sistema.
+Tabla 2.2: Técnicas y notaciones utilizadas en el proyecto
+Técnica o notación
+Propósito en el proyecto
+Revisión documental
+Consultar documentación técnica de las tecnologías y
+antecedentes relacionados con el desarrollo de plataformas web.
+Análisis del código fuente
+Examinar las funcionalidades implementadas, las rutas del
+backend, las interfaces del frontend y la organización del
+proyecto.
+Análisis de requisitos
+Identificar y documentar las funciones y restricciones del sistema
+a partir del análisis técnico realizado.
+Casos de uso UML
+Representar las funcionalidades del sistema, los actores
+participantes y sus interacciones.
+Modelo entidad-relación
+Representar las entidades, atributos y relaciones utilizadas para
+almacenar la información del sistema.
+Revisión de interfaces
+Analizar la organización de las páginas, la navegación y los
+componentes visuales de la plataforma.
+Pruebas técnicas y funcionales
+Definir y realizar verificaciones del funcionamiento de los
+componentes, identificando los resultados disponibles y las
+pruebas pendientes de validación.
+Historial de versiones Git
+Consultar los cambios registrados durante el desarrollo y
+reconstruir la evolución técnica del proyecto.

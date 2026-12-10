@@ -1,3 +1,5 @@
+import { statisticsFixture } from './statistics-fixture';
+import { fileURLToPath } from 'node:url';
 import { fulfillDataTable } from './datatable-fixture';
 import { mockMapTiles } from './map-fixture';
 import { test, expect, type Page } from '@playwright/test';
@@ -23,7 +25,7 @@ async function fixture(page: Page, theme = 'original') {
     if (path === '/auth/me') return fulfillDataTable(route, { json: { id: 2, rol: 'barbero', aprobado: true, nombre: 'Barbero real', email: 'b@test.invalid', fecha_creacion: '2026-01-01T12:00:00Z', foto_perfil: state.profile.foto_perfil, perfilBarbero: state.profile } });
     if (path === '/auth/me/photo') { state.profile.foto_perfil = photo; return fulfillDataTable(route, { json: { foto_perfil: photo } }); }
     if (path === '/profesional/perfil') { Object.assign(state.profile, request.postDataJSON()); return fulfillDataTable(route, { json: state.profile }); }
-    if (path === '/profesional/estadisticas') return fulfillDataTable(route, { json: { total: url.searchParams.get('desde') === '2030-02-01' ? 0 : 3, estados: { pendiente: 0, confirmada: url.searchParams.get('desde') === '2030-02-01' ? 0 : 1, cancelada: url.searchParams.get('desde') === '2030-02-01' ? 0 : 1, rechazada: 0, finalizada: url.searchParams.get('desde') === '2030-02-01' ? 0 : 1, inasistencia: 0 } } });
+    if (path === '/profesional/estadisticas') return fulfillDataTable(route, { json: statisticsFixture({ total: url.searchParams.get('desde') === '2030-02-01' ? 0 : 3, estados: { pendiente: 0, confirmada: url.searchParams.get('desde') === '2030-02-01' ? 0 : 1, cancelada: url.searchParams.get('desde') === '2030-02-01' ? 0 : 1, rechazada: 0, finalizada: url.searchParams.get('desde') === '2030-02-01' ? 0 : 1, inasistencia: 0 } }) });
     if (path === '/profesional/calendario') return fulfillDataTable(route, { json: { citas: state.appointments, disponibilidad: state.availability, bloqueos: state.blocks, revision: 'test-revision', configuracion: state.configuration } });
     if (path === '/citas/c1/estado' && request.method() === 'PATCH') {
       expect(request.postDataJSON()).toEqual({ estado: 'cancelada' });
@@ -207,7 +209,7 @@ test('perfil, fotografía y lugar de trabajo guardan y conservan los valores al 
   await expect(page.locator('.pro-verified')).toBeVisible();
   const photoChooser = page.waitForEvent('filechooser');
   await page.getByRole('button', { name: 'Cambiar foto de perfil' }).click();
-  await (await photoChooser).setFiles('tests/fixtures/profile.png');
+  await (await photoChooser).setFiles(fileURLToPath(new URL('./fixtures/profile.png', import.meta.url)));
   await expect(page.getByText('Fotografía guardada.', { exact: true })).toBeVisible();
   await page.locator('.pro-nav-link[href="#mi-negocio"]').click();
   await page.getByRole('button', { name: 'Editar lugar', exact: true }).click();
@@ -243,7 +245,7 @@ test('navegación muestra un apartado a la vez y conserva enlaces directos', asy
   await expect(page.locator('#mi-perfil')).toBeHidden();
   await expect(page.locator('#mis-citas')).toBeVisible();
   await expect(page.locator('#pro-view-title')).toHaveText('Mis citas');
-  await expect(page.locator('.professional-statistics')).toBeVisible();
+  await expect(page.locator('.professional-statistics')).toHaveCount(0);
   await expect(page.locator('#panel-calendario')).toBeVisible();
   await expect(page.locator('#panel-reservas')).toBeHidden();
   await page.getByRole('tab', { name: 'Calendario y bloqueos' }).focus();
@@ -253,7 +255,7 @@ test('navegación muestra un apartado a la vez y conserva enlaces directos', asy
   await page.getByRole('tab', { name: 'Historial' }).click();
   await expect(page.locator('#panel-reservas .appointment-card')).toHaveCount(1);
   await expect(page.locator('#panel-reservas')).toContainText('Historial de citas');
-  await expect(page.locator('.professional-statistics')).toBeVisible();
+  await expect(page.locator('.professional-statistics')).toHaveCount(0);
   await page.reload();
   await expect(page.locator('#mis-citas')).toBeVisible();
   await expect(page.locator('#panel-calendario')).toBeVisible();
@@ -288,10 +290,15 @@ test('vistas diaria, semanal y mensual usan el backend; bloqueos y estadísticas
   await page.getByRole('button', { name: 'Guardar bloqueo', exact: true }).click();
   await expect(page.getByText('Bloqueo guardado.', { exact: true })).toBeVisible();
   await expect(page.locator('.professional-calendar-grid .is-bloqueado')).toHaveCount(1);
+  await expect(page.locator('.professional-statistics')).toHaveCount(0);
+  expect(state.requests.some(path => path.startsWith('/profesional/estadisticas'))).toBe(false);
+  await page.getByRole('link', { name: 'Estadísticas', exact: true }).click();
+  await expect(page).toHaveURL(/\/estadisticas-profesionales\/?$/);
   const stats = page.locator('.professional-statistics');
   await expect(stats).toBeVisible();
+  await stats.getByLabel('Período', { exact: true }).selectOption('personalizado');
   await stats.getByLabel('Desde', { exact: true }).fill('2030-02-01'); await stats.getByLabel('Hasta', { exact: true }).fill('2030-02-28');
-  await stats.getByRole('button', { name: 'Consultar estadísticas' }).click();
+  await stats.locator('.professional-stat-details > summary').click();
   await expect(stats.locator('.pro-stat-card').filter({ hasText: 'Total de citas' }).locator('strong')).toHaveText('0');
 });
 

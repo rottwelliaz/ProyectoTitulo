@@ -1,0 +1,30 @@
+Capítulo 6. Diseño
+86
+Gestión del catálogo de servicios
+La interfaz de servicios permite al profesional consultar y administrar las atenciones que ofrece mediante
+la plataforma. Se encuentra integrada en la sección de organización del panel del barbero.
+Cada servicio presenta su nombre, descripción, precio y estado. Además, dispone de controles para editar
+sus antecedentes, desactivarlo o retirarlo, según las opciones habilitadas.
+En la parte superior se incorpora la opción para agregar nuevos servicios, permitiendo que el profesional
+mantenga su catálogo de atenciones desde una misma sección.
+Figura 6.21: Gestión del catálogo de servicios del profesional
+Mensajería interna
+La interfaz de mensajería permite la comunicación entre clientes y barberos mediante conversaciones
+dentro de la plataforma.
+Su composición se divide en dos áreas principales. En el sector izquierdo se presenta el listado de contactos
+y conversaciones, mientras que el área derecha muestra los mensajes intercambiados con el participante
+seleccionado.
+Los mensajes se organizan visualmente según su remitente y contienen información sobre su contenido y
+hora de envío. En la parte inferior se encuentra el campo de escritura y el botón para enviar nuevos mensajes.
+Esta funcionalidad permite mantener un registro de las conversaciones y facilita la comunicación directa
+entre los usuarios de la plataforma.
+Panel administrativo
+El panel administrativo está destinado a la supervisión de usuarios y solicitudes profesionales. Su
+diseño incorpora un menú lateral con acceso a las secciones de resumen, clientes, barberos, solicitudes y
+administradores.
+La pantalla principal presenta indicadores generales que muestran la cantidad de usuarios registrados,
+clientes, barberos y solicitudes pendientes. Esta información se organiza mediante tarjetas que permiten
+consultar el estado general de las cuentas.
+Las demás secciones permiten revisar los usuarios según su rol, administrar información de las cuentas
+y aprobar o rechazar solicitudes de incorporación profesional. Las acciones disponibles dependen de los
+permisos establecidos para el administrador. Entre ellas se encuentra la eliminación permanente de cuentas,

@@ -21,7 +21,7 @@
           </p>
         </div>
 
-        <form id="register-form" class="mt-8 grid gap-5" method="post">
+        <form id="register-form" class="mt-8 grid gap-5" method="post" onsubmit="if (this.dataset.ready !== 'true') event.preventDefault()">
           <label class="grid gap-2 text-left">
             <span class="text-sm font-semibold text-white">Nombre completo</span>
             <input
@@ -109,6 +109,7 @@
 
           <button
             id="register-button"
+            disabled
             type="submit"
             class="rounded-lg bg-[#ffc928] px-6 py-4 text-base font-bold text-[#061B33] transition hover:-translate-y-0.5 hover:bg-[#ffd94d] hover:shadow-md focus:outline-none focus:ring-2 focus:ring-[#ffc928] focus:ring-offset-2 focus:ring-offset-[#061B33]"
           >
@@ -217,5 +218,9 @@
       if (buttonText) buttonText.textContent = 'Crear cuenta';
     }
   });
+  if (form && button) {
+    form.dataset.ready = 'true';
+    button.disabled = false;
+  }
 </script>
 

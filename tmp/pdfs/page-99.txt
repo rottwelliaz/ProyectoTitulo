@@ -1,0 +1,45 @@
+Capítulo 6. Diseño
+90
+establecer la comunicación entre los componentes de la plataforma.
+La separación de responsabilidades entre las capas contribuye a mantener una estructura organizada y
+facilita las tareas de mantenimiento, pruebas y futuras modificaciones del software. Para su funcionamiento en
+un entorno de producción, también deben considerarse aspectos como la configuración de conexiones seguras,
+administración de credenciales, respaldos de información y supervisión de los servicios.
+6.5.
+Configuración Inicial del Entorno
+La configuración inicial del entorno contempla la instalación y preparación de las herramientas necesarias
+para ejecutar los componentes de Conce Barber Club. El sistema requiere Node.js en su versión 20 o superior,
+npm para la administración de dependencias y una instancia de PostgreSQL para el almacenamiento de la
+información.
+El frontend y el backend cuentan con sus propias dependencias, las cuales deben instalarse antes de
+iniciar los servicios. Asimismo, es necesario establecer las variables de entorno que permiten configurar la
+comunicación entre los componentes y definir los parámetros de funcionamiento de la aplicación.
+Entre las principales variables se encuentra DATABASE_URL, utilizada por Prisma para establecer la
+conexión con PostgreSQL; JWT_SECRET, encargada de configurar la firma de los tokens de autenticación;
+CORS_ORIGIN, que determina los orígenes permitidos para las solicitudes al backend; y PUBLIC_API_URL,
+que indica al frontend la dirección de la API. También se consideran parámetros relacionados con los puertos
+de ejecución y la duración de las sesiones.
+Una vez configurada la conexión con la base de datos, se deben aplicar las migraciones correspondientes
+mediante Prisma, permitiendo establecer las tablas, relaciones y restricciones definidas en el modelo de
+datos. Este procedimiento se realiza de manera independiente del inicio habitual de los servicios, evitando
+modificaciones automáticas en la estructura de la base de datos.
+Como alternativa a la ejecución individual de los componentes, el proyecto incorpora una configuración
+mediante Docker Compose, que permite organizar el frontend, backend y PostgreSQL en contenedores
+independientes. Estos servicios se comunican mediante una red interna, mientras que la base de datos utiliza
+un volumen persistente para conservar la información.
+La configuración también contempla mecanismos para comprobar la disponibilidad de PostgreSQL antes
+de iniciar el backend, junto con operaciones independientes destinadas a aplicar migraciones o cargar datos de
+demostración cuando sea necesario.
+De esta manera, la configuración inicial permite preparar un entorno de desarrollo en el que los distin-
+tos componentes del sistema puedan comunicarse y ejecutar sus funcionalidades. Para una instalación en
+un entorno de producción, es necesario considerar adicionalmente conexiones seguras, administración de
+credenciales, respaldos de información y supervisión de los servicios.
+6.6.
+Arquitectura de Implementación Final
+La arquitectura de implementación de Conce Barber Club se organiza mediante una estructura que
+permite mantener separados los componentes principales del sistema: frontend, backend y base de datos.
+Esta distribución facilita la administración del código, la comunicación entre los servicios y las tareas de
+mantenimiento de la plataforma.
+El frontend contiene las páginas, componentes y estilos desarrollados con Astro, React, TypeScript y
+Tailwind CSS. Su función es presentar las interfaces y permitir que los usuarios interactúen con las distintas
+funcionalidades desde un navegador web.

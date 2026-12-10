@@ -163,10 +163,15 @@ test('agenda usa configuración del servidor, conserva copia y rechaza sobrescri
   await expect(calendar.getByRole('button', { name: 'Guardar horarios', exact: true })).toBeEnabled();
   await page.reload(); await expect(calendar.getByLabel('Duración de cada bloque', { exact: true })).toHaveValue('30');
   revision = 'other-device';
-  await calendar.getByRole('button', { name: 'Guardar horarios', exact: true }).click();
-  await expect(calendar.getByRole('status')).toContainText('La agenda cambió');
+  const [conflict] = await Promise.all([
+    page.waitForResponse(response => new URL(response.url()).pathname.endsWith('/disponibilidad/semana')),
+    calendar.getByRole('button', { name: 'Guardar horarios', exact: true }).click(),
+  ]);
+  expect(conflict.status()).toBe(409);
+  expect(writes).toHaveLength(2);
   await expect(page.locator('.swal2-popup')).toContainText('La agenda cambió');
   await page.getByRole('button', { name: 'Entendido', exact: true }).click();
+  await expect(calendar.getByRole('status')).toContainText('La agenda cambió');
   await calendar.getByRole('button', { name: 'Recargar semana', exact: true }).click();
   await expect(calendar.getByRole('button', { name: 'Copiar semana', exact: true })).toBeEnabled();
   await calendar.getByRole('button', { name: 'Copiar semana', exact: true }).click();

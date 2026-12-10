@@ -5,7 +5,7 @@ import '../styles/profile.css';
 import '../styles/client-experience.css';
 
 interface Props {
-  active: 'barberos' | 'booking';
+  active: 'barberos';
   heading: string;
   publicClass?: string;
   publicHeaderClass: string;
@@ -40,11 +40,5 @@ const { active, heading, publicClass, publicHeaderClass, showHome = true } = Ast
     experience.classList.add('panel-layout', 'profile-root', 'profile-dashboard');
     experience.querySelector('.client-experience-main')?.classList.add('profile-main');
     experience.querySelector('.client-experience-header')?.classList.add('profile-topbar');
-
-    const barber = new URLSearchParams(location.search).get('barbero');
-    const booking = experience.querySelector<HTMLAnchorElement>('.profile-nav a[href="/booking"]');
-    if (booking && barber && /^[1-9]\d*$/.test(barber)) {
-      booking.href = `/booking?${new URLSearchParams({ barbero: barber })}`;
-    }
   }).catch(() => undefined);
 </script>

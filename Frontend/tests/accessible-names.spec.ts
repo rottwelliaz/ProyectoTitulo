@@ -1,4 +1,4 @@
-import { test, expect } from '@playwright/test';
+import { test, expect, type Page, type TestInfo } from '@playwright/test';
 import AxeBuilder from '@axe-core/playwright';
 import { qualityFixture, ready } from './quality-fixture';
 import { protect } from './audit-20261127-safety';
@@ -8,7 +8,7 @@ import CalendarSlot from '../src/components/calendar/CalendarSlot';
 
 // Playwright's server-side TSX transform can use the classic JSX runtime.
 (globalThis as any).React=React;
-async function axe(page,selector,info){const r=await new AxeBuilder({page}).include(selector).withRules(['label-content-name-mismatch']).analyze();await info.attach('axe-names',{body:JSON.stringify({violations:r.violations,incomplete:r.incomplete}),contentType:'application/json'});expect(r.violations.map(v=>({id:v.id,count:v.nodes.length,example:v.nodes[0]?.html}))).toEqual([]);}
+async function axe(page: Page,selector: string,info: TestInfo){const r=await new AxeBuilder({page}).include(selector).withRules(['label-content-name-mismatch']).analyze();await info.attach('axe-names',{body:JSON.stringify({violations:r.violations,incomplete:r.incomplete}),contentType:'application/json'});expect(r.violations.map(v=>({id:v.id,count:v.nodes.length,example:v.nodes[0]?.html}))).toEqual([]);}
 for(const theme of ['original','light','dark'])for(const [width,height]of [[1366,768],[768,1024],[390,844]])test(`${theme} ${width}: account disclosure and weekly slots`,async({page,context},info)=>{
  await protect(context);await page.setViewportSize({width,height});await qualityFixture(page,'barbero',theme);await ready(page,'/perfil-profesional');
  const trigger=page.locator('[data-session-trigger]');

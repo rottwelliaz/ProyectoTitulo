@@ -1,0 +1,31 @@
+Capítulo 2
+Proyecto
+El desarrollo de Conce Barber Club se realizó mediante un enfoque incremental, integrando progresiva-
+mente las funcionalidades de gestión de usuarios, perfiles profesionales, servicios, disponibilidad, reservas y
+comunicación interna. Para ello, se estableció una arquitectura cliente-servidor que permitió organizar los
+componentes de la interfaz web, los servicios del backend y la persistencia de información en PostgreSQL.
+Durante este proceso, se consideraron las reglas de negocio relacionadas con el control de acceso, la validación
+de horarios y la gestión de citas, con el propósito de mantener un funcionamiento coherente entre los distintos
+módulos del sistema.
+En este capítulo se presentan los objetivos del software, la metodología de desarrollo utilizada y las
+tecnologías seleccionadas para implementar Conce Barber Club. Asimismo, se describen los estándares de
+documentación, las técnicas de análisis y modelado, y las herramientas empleadas durante su construcción y
+verificación. Estos antecedentes permiten comprender las decisiones técnicas adoptadas y su relación con los
+requerimientos establecidos para el proyecto.
+2.1.
+Objetivos del Software
+A diferencia de los objetivos del proyecto de título presentados en el Capítulo 1, que abarcan el proceso
+completo de análisis, diseño, implementación y verificación, los objetivos del software describen qué debe
+permitir hacer la plataforma una vez construida. De este modo, ayudan a delimitar las capacidades que deben
+estar disponibles para clientes, profesionales y administradores.
+2.1.1.
+Objetivo General
+Facilitar la consulta de profesionales y la gestión de reservas mediante una plataforma web que mantenga
+información centralizada, disponible y consistente para clientes, barberos y administradores.
+2.2.
+Objetivos Específicos
+Los objetivos específicos del software se orientan a satisfacer las necesidades de clientes y profesionales de
+barbería y estética de la ciudad de Concepción, mediante la centralización de la información, la organización
+de las reservas y la comunicación entre los usuarios de la plataforma.
+1. Centralizar la oferta de servicios de barbería y estética de los profesionales de la ciudad de Concepción.
+7

@@ -1,3 +1,4 @@
+import { fileURLToPath } from 'node:url';
 import { test, expect } from '@playwright/test';
 import AxeBuilder from '@axe-core/playwright';
 import { qualityFixture, ready } from './quality-fixture';
@@ -5,22 +6,29 @@ import { protect } from './audit-20261127-safety';
 
 const service = { id: 'cut', nombre_servicio: 'Corte y perfilado de barba', precio: 12000 };
 const place = { nombre_barberia: 'Club de prueba', direccion: 'Concepción Centro 123', latitud: -36.827, longitud: -73.0498 };
+const coverPhoto = '/test-fixtures/homefoto.png';
+const profileLogo = '/test-fixtures/logotesis.png';
 const records = [
   { id: 20, nombre: 'A. Profesional con portada', perfilBarbero: { id: 10, lugarTrabajo: place, servicios: [service] } },
-  { id: 21, nombre: 'B. Profesional con nombre extenso y asesoría de imagen', perfilBarbero: { id: 11, foto_perfil: '/src/assets/homefoto.png', lugarTrabajo: { ...place, direccion: 'Camino Nonguén 123, local 2, sector Universidad del Biobío, Concepción' }, servicios: [service] } },
-  { id: 22, nombre: 'C. Perfil con logotipo', perfilBarbero: { id: 12, foto_perfil: '/src/assets/logotesis.png', lugarTrabajo: null, servicios: [] } },
+  { id: 21, nombre: 'B. Profesional con nombre extenso y asesoría de imagen', perfilBarbero: { id: 11, foto_perfil: coverPhoto, lugarTrabajo: { ...place, direccion: 'Camino Nonguén 123, local 2, sector Universidad del Biobío, Concepción' }, servicios: [service] } },
+  { id: 22, nombre: 'C. Perfil con logotipo', perfilBarbero: { id: 12, foto_perfil: profileLogo, lugarTrabajo: null, servicios: [] } },
   { id: 23, nombre: 'D. Profesional sin servicios', perfilBarbero: { id: 13, lugarTrabajo: place, servicios: [] } },
   { id: 24, nombre: 'E. Servicios y evaluaciones válidos', perfilBarbero: { id: 14, lugarTrabajo: {}, servicios: [service] } },
-  { id: 25, nombre: 'F. Servicios sin establecimiento', perfilBarbero: { id: 15, foto_perfil: '/src/assets/logotesis.png', lugarTrabajo: null, servicios: [service] } },
+  { id: 25, nombre: 'F. Servicios sin establecimiento', perfilBarbero: { id: 15, foto_perfil: profileLogo, lugarTrabajo: null, servicios: [service] } },
 ].map(record => ({ ...record, rol: 'barbero', aprobado: true }));
 
 for (const theme of ['original', 'light', 'dark']) for (const width of [1920, 1366, 1024, 768, 390, 360]) {
   test(`acabado del catálogo en ${theme} a ${width}px`, async ({ page, context }, info) => {
+    test.setTimeout(90000); // Two accessibility scans, two captures and persistence checks share the case.
     await page.setViewportSize({ width, height: width > 1000 ? 1080 : 844 });
     await protect(context);
     await context.grantPermissions(['geolocation']);
     await context.setGeolocation({ latitude: place.latitud, longitude: place.longitud, accuracy: 20 });
     await qualityFixture(page, 'cliente', theme);
+    for (const photo of [coverPhoto, profileLogo]) {
+      const path = fileURLToPath(new URL(`../src/assets/${photo.split('/').at(-1)}`, import.meta.url));
+      await page.route(`**${photo}`, route => route.fulfill({ path }));
+    }
     await page.route('**/api/usuarios?*', route => route.fulfill({ json: records }));
     await page.route('**/api/usuarios/barberos/calificaciones', route => route.fulfill({ json: [10, 11, 14, 15].map(barberoId => ({ barberoId, total: 3, promedio: 14 / 3 })) }));
     await ready(page, '/barberos');
@@ -91,7 +99,7 @@ for (const theme of ['original', 'light', 'dark']) for (const width of [1920, 13
     expect(mark.height).toBeLessThanOrEqual(96);
     const cover = (await placeholder.boundingBox())!;
     expect(Math.abs(mark.x + mark.width / 2 - cover.x - cover.width / 2)).toBeLessThan(1);
-    await expect(page.locator('[data-barber-id="21"] .barber-profile-photo img')).toHaveAttribute('src', '/src/assets/homefoto.png');
+    await expect(page.locator('[data-barber-id="21"] .barber-profile-photo img')).toHaveAttribute('src', coverPhoto);
     await page.evaluate(() => window.scrollTo({ top: 0, behavior: 'instant' }));
     const gridScan = await new AxeBuilder({ page }).include('#barbers-grid').withTags(['wcag2a', 'wcag2aa', 'wcag21aa', 'wcag22aa']).analyze();
     expect(gridScan.violations).toEqual([]);
@@ -104,11 +112,12 @@ for (const theme of ['original', 'light', 'dark']) for (const width of [1920, 13
     await expect(cards).toHaveCount(3); // Includes the professional without services.
     await expect(page.locator('#barbers-count')).toHaveText('Mostrando 3 profesionales');
     await expect(page.locator('[data-barber-id="23"]')).toBeVisible();
-    await page.locator('#distance-filter').selectOption('all');
-    await expect(cards).toHaveCount(6);
+    await page.locator('#distance-filter').selectOption('20');
+    await expect(cards).toHaveCount(3);
     await page.locator('#nearby-clear').click();
     await expect(page.locator('#nearby-filter-state')).toHaveText('Filtro desactivado');
-    await expect(page.locator('#distance-filter')).toHaveValue('all');
+    await expect(cards).toHaveCount(6);
+    await expect(page.locator('#distance-filter')).toHaveValue('20');
 
     await page.locator('#list-view').click();
     await expect(page.locator('#barbers-grid')).toHaveClass(/is-list/);
