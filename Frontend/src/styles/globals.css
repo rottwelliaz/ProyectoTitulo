@@ -30,6 +30,19 @@ body {
   overflow-x: hidden;
 }
 
+.public-account-header {
+  display: flex;
+  justify-content: flex-end;
+  padding: .75rem max(1rem, calc((100vw - 1240px) / 2));
+  position: relative;
+  z-index: 10;
+}
+
+@media (max-width: 420px) {
+  .public-account-header { padding-inline: .75rem; }
+  .public-account-header .session-nav { flex-wrap: wrap; }
+}
+
 html[data-theme='light'] body {
   background: #f4f7fb;
 }

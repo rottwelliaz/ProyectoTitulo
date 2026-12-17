@@ -21,7 +21,7 @@ for(const kind of ['service','slot','admin'])test(`native modal background inert
 
 for(const theme of ['original','light','dark'])test(`visible map axe and keyboard ${theme}`,async({page},info)=>{
 await page.setViewportSize({width:320,height:568});await qualityFixture(page,'cliente',theme);
-  await page.addInitScript(()=>Object.defineProperty(navigator,'geolocation',{value:{getCurrentPosition(_success: PositionCallback, error: (position: { code: number }) => void){error({code:1});}},configurable:true}));
+  await page.addInitScript(()=>Object.defineProperty(navigator,'geolocation',{value:{clearWatch(){},watchPosition(_success: PositionCallback, error: (position: { code: number }) => void){error({code:1});}},configurable:true}));
   await page.goto('/barberos');await page.locator('#nearby-toggle').click();await page.locator('#client-map-toggle').click();await expect(page.locator('#client-manual-location')).toBeVisible();
   const map=page.locator('#client-location [data-geo-map]');await map.scrollIntoViewIfNeeded();await expect(map).toHaveClass(/leaflet-container/);await map.focus();await page.keyboard.press('ArrowRight');await page.keyboard.press('Enter');
   await expect(page.locator('#client-location-status')).toContainText('Ubicación manual seleccionada');

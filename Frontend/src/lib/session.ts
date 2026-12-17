@@ -1,4 +1,5 @@
 import { canAccess, isRole, privateRoutes, normalizePath, roleHome, type Role } from './access';
+import { syncAccountTheme } from './theme';
 
 export const API_URL = (import.meta.env.PUBLIC_API_URL || import.meta.env.VITE_API_URL || 'http://localhost:3001/api').replace(/\/$/, '');
 export interface SessionUser {
@@ -17,6 +18,7 @@ export function clearSession() {
   localStorage.removeItem('user');
   pending = undefined;
   delete document.documentElement.dataset.userRole;
+  syncAccountTheme(null);
 }
 
 export function redirectToLogin() {
@@ -36,6 +38,7 @@ export function cacheSessionUser(user: SessionUser) {
       lugarTrabajo: user.perfilBarbero.lugarTrabajo, foto_perfil: null,
     } } : {}),
   }));
+  syncAccountTheme(user.id);
 }
 
 function applyUser(user: SessionUser) {

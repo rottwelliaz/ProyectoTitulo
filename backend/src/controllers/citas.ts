@@ -30,6 +30,14 @@ async function selectedStart(tx: Prisma.TransactionClient, slot: { barberoId: nu
       (input !== undefined && (start.getUTCSeconds() !== 0 || start.getUTCMilliseconds() !== 0))) {
     throw new ScheduleError(409, 'El inicio seleccionado ya no está disponible en este bloque');
   }
+
+    if (start.getTime() - Date.now() < 30 * 60_000) {
+    throw new ScheduleError(
+      400,
+      'Debes reservar con al menos 30 minutos de anticipación. Selecciona otro horario.'
+    );
+  }
+  
   const { configuration } = await calendarConfiguration(tx, slot.barberoId, businessDate(start));
   const interval = bookingInterval(start, configuration);
   if (!interval) throw new ScheduleError(409, 'El inicio seleccionado no corresponde a un bloque completo de la configuración vigente');

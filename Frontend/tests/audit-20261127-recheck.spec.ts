@@ -10,7 +10,7 @@ test('recheck theme coverage review and map with visible lazy map',async({browse
     await page.goto('/resena?cita=audit');await expect(page.locator('.review-stars')).toBeVisible();
     const review=await page.locator('.review-panel').evaluate(el=>({background:getComputedStyle(el).backgroundColor,color:getComputedStyle(el).color}));
     await page.screenshot({path:info.outputPath(`review-${theme}.png`),fullPage:true});
-    await page.addInitScript(()=>Object.defineProperty(navigator,'geolocation',{value:{getCurrentPosition(_success: PositionCallback, error: (position: { code: number }) => void){error({code:1});}},configurable:true}));
+    await page.addInitScript(()=>Object.defineProperty(navigator,'geolocation',{value:{clearWatch(){},watchPosition(_success: PositionCallback, error: (position: { code: number }) => void){error({code:1});}},configurable:true}));
     await page.goto('/barberos');await page.locator('#nearby-toggle').click();await expect(page.locator('#client-location-status')).toContainText('denegado');
     await page.locator('#client-map-toggle').click();
     const map=page.locator('#client-location [data-geo-map]');await map.scrollIntoViewIfNeeded();await expect(map).toHaveClass(/leaflet-container/);

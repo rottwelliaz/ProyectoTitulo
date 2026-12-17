@@ -805,6 +805,11 @@ html[data-theme='dark'] .barbers-pagination button:disabled {
     grid-template-columns: 94px 1fr auto;
   }
 
+  .barbers-header > .session-nav {
+    grid-column: 3;
+    grid-row: 1;
+  }
+
   .barbers-nav {
     grid-column: 1 / -1;
     justify-content: flex-start;
@@ -830,6 +835,11 @@ html[data-theme='dark'] .barbers-pagination button:disabled {
   .barbers-search-row,
   .barbers-card-grid {
     grid-template-columns: 1fr;
+  }
+
+  .barbers-header > .session-nav {
+    grid-column: 1;
+    grid-row: auto;
   }
 
   .barbers-card-grid.is-list .barber-profile-card {

@@ -1,5 +1,7 @@
 ---
 import { randomUUID } from 'node:crypto';
+import ThemeSelector from './ThemeSelector.astro';
+import { normalizePath, privateRoutes } from '../lib/access';
 interface Props {
   showHome?: boolean;
   label?: string;
@@ -8,6 +10,7 @@ interface Props {
 const { showHome = true, label = 'Navegación de cuenta' } = Astro.props;
 const menuId = `session-menu-${randomUUID()}`;
 const descriptionId = `${menuId}-description`;
+const isPublic = !privateRoutes[normalizePath(Astro.url.pathname)];
 ---
 
 <div class="session-nav" data-session-nav role="navigation" aria-label={label} aria-busy="true">
@@ -54,6 +57,7 @@ const descriptionId = `${menuId}-description`;
       <button type="button" data-session-logout>Cerrar sesión</button>
     </div>
   </div>
+  {isPublic && <ThemeSelector />}
 </div>
 
 <script>
@@ -130,7 +134,8 @@ const descriptionId = `${menuId}-description`;
     if (root.dataset.sessionReady === 'true') return;
     root.dataset.sessionReady = 'true';
 
-    const token = localStorage.getItem('token');
+    let token: string | null = null;
+    try { token = localStorage.getItem('token'); } catch {}
     if (!token) {
       showGuest(root);
     } else {
@@ -378,6 +383,7 @@ const descriptionId = `${menuId}-description`;
   .session-compact-name { display: none; }
 
   @media (max-width: 760px) {
+    .session-nav { flex: 0 1 auto; flex-wrap: wrap; max-width: 100%; }
     :global(.messages-topbar) .session-compact-name { display: inline; }
     .session-nav-home { margin-right: auto; }
     .session-user-copy small { display: none; }

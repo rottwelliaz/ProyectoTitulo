@@ -418,7 +418,7 @@ test('Login barbero aprobado abre Organización y vuelve a ella al reingresar al
   await page.locator('#login-button').click();
 
   const expectOrganization = async () => {
-    await expect(page).toHaveURL(/\/perfil-profesional$/);
+    await expect(page).toHaveURL(/\/perfil-profesional(?:#disponibilidad-profesional)?$/);
     await expect(page.locator('#pro-view-title')).toHaveText('Organización');
     await expect(page.locator('.pro-sidebar')).toBeVisible();
     await expect(page.locator('[data-pro-view="organizacion"].pro-nav-link')).toHaveAttribute('aria-current', 'page');
@@ -426,6 +426,7 @@ test('Login barbero aprobado abre Organización y vuelve a ella al reingresar al
     await expect(page.getByRole('tab', { name: 'Semana laboral' })).toHaveAttribute('aria-selected', 'true');
     await expect(page.getByRole('button', { name: 'Guardar horarios', exact: true })).toBeEnabled();
   };
+  await expect(page).toHaveURL(/\/perfil-profesional#disponibilidad-profesional$/);
   await expectOrganization();
   await page.reload();
   await expectOrganization();
@@ -471,8 +472,8 @@ test('El retorno rechaza URLs externas, rutas inexistentes y bucles de login', (
   expect(loginDestination('/booking/?barbero=7#servicios', 'cliente')).toBe('/booking?barbero=7#servicios');
   expect(loginDestination('/home', 'cliente')).toBe('/barberos');
   expect(loginDestination('/', 'cliente')).toBe('/barberos');
-  expect(loginDestination('/home', 'barbero')).toBe('/home');
-  expect(loginDestination('/home', 'admin')).toBe('/home');
+  expect(loginDestination('/home', 'barbero')).toBe('/perfil-profesional#disponibilidad-profesional');
+  expect(loginDestination('/home', 'admin')).toBe('/admin');
   expect(loginDestination('/estadisticas-profesionales?origen=login#reporte', 'barbero')).toBe('/estadisticas-profesionales?origen=login#reporte');
   expect(loginDestination('/estadisticas-profesionales', 'cliente')).toBe('/barberos');
   expect(loginDestination('/estadisticas-profesionales', 'admin')).toBe('/admin');

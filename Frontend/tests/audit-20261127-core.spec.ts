@@ -132,7 +132,7 @@ for(const kind of ['service','slot','admin']) test(`modal keyboard ${kind}`,asyn
 });
 
 test('map keyboard selection after denied permission',async({page},info)=>{
-  await setup(page);await page.addInitScript(()=>Object.defineProperty(navigator,'geolocation',{value:{getCurrentPosition(_success: PositionCallback, error: (position: { code: number }) => void){error({code:1});}},configurable:true}));
+  await setup(page);await page.addInitScript(()=>Object.defineProperty(navigator,'geolocation',{value:{clearWatch(){},watchPosition(_success: PositionCallback, error: (position: { code: number }) => void){error({code:1});}},configurable:true}));
   await page.goto('/barberos');await page.locator('#nearby-toggle').click();
   await expect(page.locator('#client-manual-location')).toBeHidden();
   await page.locator('#client-map-toggle').click();

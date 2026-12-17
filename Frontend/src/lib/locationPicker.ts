@@ -16,6 +16,7 @@ export function createLocationPicker(root: HTMLElement, onChange: (point: Coordi
   let point: Coordinates | null = null;
   let editable = true;
   let requestVersion = 0;
+  let locationController: AbortController | undefined;
   let map: Leaflet.Map | undefined;
   let marker: Leaflet.Marker | undefined;
   let L: typeof Leaflet | undefined;
@@ -46,6 +47,7 @@ export function createLocationPicker(root: HTMLElement, onChange: (point: Coordi
   };
 
   const select = (value: Coordinates | null, message: string, emit = true) => {
+    locationController?.abort();
     requestVersion++;
     locate.disabled = !editable;
     point = validCoordinates(value) ? { latitud: value.latitud, longitud: value.longitud } : null;
@@ -106,11 +108,13 @@ export function createLocationPicker(root: HTMLElement, onChange: (point: Coordi
 
   locate.addEventListener('click', async () => {
     if (!editable) return;
+    locationController?.abort();
+    locationController = new AbortController();
     const version = ++requestVersion;
     locate.disabled = true;
     status.textContent = 'Buscando tu ubicación…';
     try {
-      const result = await currentPosition();
+      const result = await currentPosition(locationController.signal);
       if (version !== requestVersion || !editable) return;
       select(result.coordinates, `Ubicación detectada (precisión aproximada: ${Math.round(result.accuracy)} m)`);
     } catch (error) {
@@ -123,6 +127,7 @@ export function createLocationPicker(root: HTMLElement, onChange: (point: Coordi
     getValue: () => point ? { ...point } : null,
     setValue: (value: Coordinates | null, message = 'Ubicación registrada') => select(value, message, false),
     setEditable(value: boolean) {
+      locationController?.abort();
       editable = value;
       requestVersion++;
       locate.disabled = !value;

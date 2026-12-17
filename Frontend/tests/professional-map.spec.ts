@@ -1,4 +1,5 @@
-import { test, expect, type Page } from '@playwright/test';
+import { test, expect as baseExpect, type Page } from '@playwright/test';
+const expect = baseExpect.configure({ timeout: 25000 });
 import AxeBuilder from '@axe-core/playwright';
 import { fileURLToPath } from 'node:url';
 import { qualityFixture, ready, profile } from './quality-fixture';
@@ -34,8 +35,9 @@ async function fixture(page: Page, theme = 'original', data = records) {
   await page.addInitScript(origin => {
     (window as any).geoCalls = 0;
     Object.defineProperty(navigator, 'geolocation', { configurable: true, value: {
-      getCurrentPosition(success: (position: unknown) => void) {
-        (window as any).geoCalls++; success({ coords: origin });
+      clearWatch() {},
+      watchPosition(success: (position: unknown) => void) {
+        (window as any).geoCalls++; success({ timestamp: Date.now(), coords: origin });
       },
     } });
   }, origin);
@@ -179,7 +181,8 @@ test('quitar filtro limpia todas las capas, conserva búsqueda y reutiliza el ma
 test('la selección manual cancela un GPS pendiente y no necesita una segunda acción para mostrar resultados', async ({ page }) => {
   await fixture(page);
   await page.addInitScript(() => Object.defineProperty(navigator, 'geolocation', { configurable: true, value: {
-    getCurrentPosition(success: (position: unknown) => void) { (window as any).geoCalls++; (window as any).pendingGPS = success; },
+    clearWatch() {},
+    watchPosition(success: (position: unknown) => void) { (window as any).geoCalls++; (window as any).pendingGPS = success; return 1; },
   } }));
   await ready(page, '/barberos');
   await page.locator('#nearby-toggle').click();
@@ -192,7 +195,7 @@ test('la selección manual cancela un GPS pendiente y no necesita una segunda ac
   await map(page).press('Enter');
   await expect.poll(() => mappedIds(page)).toEqual([101, 102, 103, 105]);
   const point = await page.locator('#client-location').getAttribute('data-latitud');
-  await page.evaluate(origin => (window as any).pendingGPS({ coords: { ...origin, latitude: origin.latitude + .5 } }), origin);
+  await page.evaluate(origin => (window as any).pendingGPS({ timestamp: Date.now(), coords: { ...origin, latitude: origin.latitude + .5 } }), origin);
   await expect(page.locator('#client-location')).toHaveAttribute('data-latitud', point!);
   await expect.poll(() => mappedIds(page)).toEqual([101, 102, 103, 105]);
 });

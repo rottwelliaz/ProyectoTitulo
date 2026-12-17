@@ -1,0 +1,130 @@
+---
+import { randomUUID } from 'node:crypto';
+import { Sun, Moon, Palette, ChevronDown, Check } from 'lucide-astro';
+const menuId = `theme-menu-${randomUUID()}`;
+const themes = [
+  { value: 'light', label: 'Claro', Icon: Sun },
+  { value: 'dark', label: 'Oscuro', Icon: Moon },
+  { value: 'original', label: 'Original CBC', Icon: Palette },
+];
+---
+
+<div class="theme-selector" data-theme-selector>
+  <button class="theme-selector-trigger" data-theme-trigger type="button" aria-label="Cambiar tema visual" aria-haspopup="menu" aria-expanded="false" aria-controls={menuId}>
+    {themes.map(({ value, Icon }) => <Icon size={19} aria-hidden="true" data-theme-icon={value} />)}
+    <ChevronDown size={14} aria-hidden="true" />
+  </button>
+  <div id={menuId} class="theme-selector-menu" data-theme-menu role="menu" aria-label="Tema visual" hidden>
+    {themes.map(({ value, label, Icon }) => (
+      <button type="button" role="menuitemradio" aria-checked="false" tabindex="-1" data-theme-choice={value}>
+        <Icon size={19} aria-hidden="true" /><span>{label}</span><Check class="theme-selector-check" size={17} aria-hidden="true" />
+      </button>
+    ))}
+  </div>
+  <span class="sr-only" data-theme-announcement aria-live="polite"></span>
+</div>
+
+<script>
+  import { currentTheme, isTheme, setTheme, themeNames } from '../lib/theme';
+
+  document.querySelectorAll<HTMLElement>('[data-theme-selector]').forEach((root) => {
+    const trigger = root.querySelector<HTMLButtonElement>('[data-theme-trigger]')!;
+    const menu = root.querySelector<HTMLElement>('[data-theme-menu]')!;
+    const choices = Array.from(menu.querySelectorAll<HTMLButtonElement>('[data-theme-choice]'));
+    const update = () => {
+      const theme = currentTheme();
+      trigger.setAttribute('aria-label', `Cambiar tema visual. Tema actual: ${themeNames[theme]}`);
+      choices.forEach(choice => choice.setAttribute('aria-checked', String(choice.dataset.themeChoice === theme)));
+    };
+    const close = (restoreFocus = false) => {
+      menu.hidden = true;
+      trigger.setAttribute('aria-expanded', 'false');
+      if (restoreFocus) trigger.focus();
+    };
+    const open = (last = false) => {
+      menu.hidden = false;
+      trigger.setAttribute('aria-expanded', 'true');
+      (last ? choices.at(-1) : choices.find(choice => choice.getAttribute('aria-checked') === 'true'))?.focus();
+    };
+    update();
+    window.addEventListener('ui-theme-change', update);
+    trigger.addEventListener('click', () => menu.hidden ? open() : close());
+    trigger.addEventListener('keydown', (event) => {
+      if (event.key === 'ArrowDown' || event.key === 'ArrowUp') {
+        event.preventDefault();
+        open(event.key === 'ArrowUp');
+      }
+    });
+    choices.forEach(choice => choice.addEventListener('click', () => {
+      const theme = choice.dataset.themeChoice;
+      if (!isTheme(theme)) return;
+      setTheme(theme);
+      root.querySelector<HTMLElement>('[data-theme-announcement]')!.textContent = `Tema ${themeNames[theme]} aplicado.`;
+      close(true);
+    }));
+    root.addEventListener('keydown', (event) => {
+      if (event.key === 'Escape' && !menu.hidden) {
+        event.preventDefault();
+        event.stopPropagation();
+        close(true);
+      }
+      if (menu.hidden || !menu.contains(event.target as Node)) return;
+      const index = choices.indexOf(document.activeElement as HTMLButtonElement);
+      let next: number | undefined;
+      if (event.key === 'ArrowDown') next = (index + 1) % choices.length;
+      if (event.key === 'ArrowUp') next = (index - 1 + choices.length) % choices.length;
+      if (event.key === 'Home') next = 0;
+      if (event.key === 'End') next = choices.length - 1;
+      if (next !== undefined) { event.preventDefault(); choices[next].focus(); }
+      if (event.key === 'Tab') {
+        // Let native Tab move from the trigger to the next/previous page control.
+        close(true);
+      }
+    });
+    document.addEventListener('click', (event) => {
+      if (!root.contains(event.target as Node)) close();
+    });
+    root.addEventListener('focusout', (event) => {
+      if (!root.contains(event.relatedTarget as Node)) close();
+    });
+  });
+</script>
+
+<style>
+  .theme-selector {
+    --theme-surface: var(--public-bg, var(--pro-panel, #061b33));
+    --theme-text: var(--public-text, var(--ink, #f8fafc));
+    --theme-border: var(--public-line, var(--pro-line, #285083));
+    position: relative; flex: 0 0 auto; color: var(--theme-text);
+  }
+  .theme-selector .theme-selector-trigger {
+    display: inline-flex; align-items: center; justify-content: center; gap: .4rem;
+    min-width: 54px; min-height: 44px; padding: .5rem;
+    border: 1px solid var(--theme-border); border-radius: 9px;
+    background: var(--theme-surface); color: var(--theme-text); cursor: pointer;
+  }
+  [data-theme-icon] { display: none; }
+  :global(html[data-theme='original']) [data-theme-icon='original'],
+  :global(html[data-theme='light']) [data-theme-icon='light'],
+  :global(html[data-theme='dark']) [data-theme-icon='dark'] { display: block; }
+  .theme-selector-menu {
+    position: absolute; top: calc(100% + .5rem); right: 0; z-index: 130;
+    width: 196px; max-width: calc(100vw - 2rem); padding: .4rem;
+    border: 1px solid var(--theme-border); border-radius: 12px;
+    background: var(--theme-surface); box-shadow: 0 14px 36px #0004;
+  }
+  .theme-selector-menu[hidden] { display: none; }
+  .theme-selector-menu button {
+    display: flex; align-items: center; gap: .65rem; width: 100%; min-height: 44px;
+    padding: .65rem; border: 0; border-radius: 7px; background: transparent;
+    color: var(--theme-text); font: inherit; font-size: .88rem; font-weight: 700;
+    text-align: left; white-space: nowrap; cursor: pointer;
+  }
+  .theme-selector-check { margin-left: auto; visibility: hidden; }
+  [aria-checked='true'] .theme-selector-check { visibility: visible; }
+  .theme-selector-menu button:is(:hover, [aria-checked='true']) { background: var(--pro-panel-soft, #07305d); }
+  .theme-selector button:focus-visible { outline: 2px solid #60a5fa; outline-offset: 2px; }
+  :global(html[data-theme='light']) .theme-selector { --theme-surface: #fff; --theme-text: var(--ink, #0f172a); --theme-border: #7d93af; }
+  :global(html[data-theme='light']) .theme-selector button:focus-visible { outline-color: #0b63ce; }
+  :global(html[data-theme='dark']) .theme-selector { --theme-surface: #15171c; --theme-text: #f8fafc; --theme-border: #46505e; }
+</style>

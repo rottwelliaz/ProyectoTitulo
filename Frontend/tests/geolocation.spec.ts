@@ -1,5 +1,6 @@
-import { test, expect, type Page } from '@playwright/test';
+import { test, expect as baseExpect, type Page } from '@playwright/test';
 import { mockMapTiles } from './map-fixture';
+const expect = baseExpect.configure({ timeout: 25000 });
 
 const origin = { latitude: -36.827, longitude: -73.0498, accuracy: 20 };
 const north = (km: number) => ({ latitud: origin.latitude + km / 6371.0088 * 180 / Math.PI, longitud: origin.longitude });
@@ -15,13 +16,18 @@ test.beforeEach(({ page }) => { page.on('pageerror', error => { throw error; });
 async function geolocation(page: Page, mode = 'success') {
   await page.addInitScript(({ origin, mode }) => {
     (window as any).geoCalls = 0;
+    (window as any).geoClears = 0;
     Object.defineProperty(navigator, 'geolocation', { configurable: true, value: {
-      getCurrentPosition(success: (position: unknown) => void, failure: (error: unknown) => void) {
+      clearWatch() { (window as any).geoClears++; },
+      watchPosition(success: (position: unknown) => void, failure: (error: unknown) => void) {
         (window as any).geoCalls++;
         setTimeout(() => {
           if (['denied', 'unavailable', 'timeout'].includes(mode)) failure({ code: mode === 'denied' ? 1 : mode === 'timeout' ? 3 : 2 });
-          else success({ coords: { ...origin, accuracy: mode === 'imprecise' ? 5000 : origin.accuracy } });
+          else success({ timestamp: Date.now(), coords: { ...origin,
+            ...(mode === 'outside' ? { latitude: -36.6066, longitude: -72.1034 } : {}),
+            accuracy: mode === 'imprecise' ? 5000 : origin.accuracy } });
         }, 10);
+        return 1;
       },
     } });
   }, { origin, mode });
@@ -92,8 +98,49 @@ test('la API nativa del navegador obtiene coordenadas con permiso explícito', a
   await page.route('**/api/**', route => route.fulfill({ json: route.request().url().includes('/usuarios?') ? records : [] }));
   await page.goto('/barberos');
   await page.locator('#nearby-toggle').click();
+  await context.setGeolocation(origin);
   await expect(page.locator('#client-location-status')).toContainText('Ubicación detectada');
   await expect(names(page)).toHaveCount(3);
+});
+
+for (const width of [390, 1366]) test(`ubicación fuera de cobertura a ${width}px: aviso, actualización y catálogo completo`, async ({ page }) => {
+  await page.setViewportSize({ width, height: 900 });
+  await catalog(page, 'outside');
+  await page.clock.install();
+  await page.clock.pauseAt(new Date());
+  await page.locator('#nearby-toggle').click();
+  await page.clock.runFor(20000);
+  await expect(page.locator('#client-location-status')).toContainText('Ubicación detectada');
+  await expect(page.locator('#client-location')).toHaveAttribute('data-latitud', '-36.6066');
+  const notice = page.locator('#client-location-coverage');
+  await expect(notice).toContainText('No hay profesionales con ubicación registrada a menos de 20 km');
+  await expect(notice).toContainText('Cerca de mí');
+  await expect(notice).toContainText('elegir un punto en el mapa');
+  await expect(notice).toContainText('Quitar filtro');
+  await expect(names(page)).toHaveCount(0);
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+  // The existing button performs a fresh request rather than reusing the previous position.
+  await page.locator('#nearby-toggle').click();
+  await page.clock.runFor(20000);
+  await expect(page.locator('#client-location-status')).toContainText('Ubicación detectada');
+  expect(await page.evaluate(() => (window as any).geoCalls)).toBe(2);
+  await page.locator('#nearby-clear').click();
+  await expect(notice).toBeHidden();
+  await expect(names(page)).toHaveCount(7);
+  await expect(page.locator('.barber-distance')).toHaveCount(0);
+});
+
+test('la falta de resultados por texto o radio menor no se confunde con falta de cobertura', async ({ page }) => {
+  await catalog(page);
+  await page.clock.install();
+  await page.clock.pauseAt(new Date());
+  await page.locator('#nearby-toggle').click();
+  await page.clock.runFor(20000);
+  await expect(page.locator('#client-location-status')).toContainText('Ubicación detectada');
+  await page.locator('#distance-filter').selectOption('1');
+  await page.locator('#barber-search').fill('Profesional 25');
+  await expect(names(page)).toHaveCount(0);
+  await expect(page.locator('#client-location-coverage')).toBeHidden();
 });
 
 for (const width of [390, 1366]) test(`mapa y filtros no desbordan la pantalla de ${width}px`, async ({ page }) => {
@@ -136,6 +183,37 @@ async function workplace(page: Page, existing: boolean, lookup?: (route: import(
   await expect(page.locator('#workplace-location [data-geo-map]')).toHaveClass(/leaflet-container/);
   return { writes };
 }
+
+test('ubicación actual del establecimiento utiliza la lectura nueva y detiene la observación', async ({ page }) => {
+  await workplace(page, true);
+  await page.locator('#edit-workplace').click();
+  const picker = page.locator('#workplace-location');
+  await picker.locator('[data-geo-map]').click({ position: { x: 120, y: 110 } });
+  await expect(picker).not.toHaveAttribute('data-latitud', String(origin.latitude));
+  await page.clock.install();
+  await page.clock.pauseAt(new Date());
+  await picker.locator('[data-geo-locate]').click();
+  await page.clock.runFor(20000);
+  await expect(picker.locator('[data-geo-status]')).toContainText('Ubicación detectada');
+  await expect(picker).toHaveAttribute('data-latitud', String(origin.latitude));
+  await expect(picker.locator('[data-geo-locate]')).toBeEnabled();
+  expect(await page.evaluate(() => (window as any).geoClears)).toBe(1);
+});
+
+test('ajustar el punto del establecimiento cancela la observación y conserva la selección manual', async ({ page }) => {
+  await workplace(page, true);
+  await page.locator('#edit-workplace').click();
+  const picker = page.locator('#workplace-location');
+  await page.clock.install();
+  await page.clock.pauseAt(new Date());
+  await picker.locator('[data-geo-locate]').click();
+  await picker.locator('[data-geo-map]').click({ position: { x: 120, y: 110 } });
+  const latitude = await picker.getAttribute('data-latitud');
+  expect(await page.evaluate(() => (window as any).geoClears)).toBe(1);
+  await page.clock.runFor(20000);
+  await expect(picker).toHaveAttribute('data-latitud', latitude!);
+  await expect(picker.locator('[data-geo-status]')).toContainText('Ubicación manual seleccionada');
+});
 
 test('crear establecimiento desde mapa guarda nombre, dirección y coordenadas; permite ajustar el marcador', async ({ page }) => {
   const state = await workplace(page, false);

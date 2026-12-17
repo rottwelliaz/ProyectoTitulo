@@ -97,8 +97,10 @@ test('geolocalización filtra ambos grupos y cercanía respeta el orden global',
   await context.setGeolocation(origin);
   await fixture(page);
   await ready(page, '/barberos');
+  await page.clock.setFixedTime(new Date());
   await page.locator('#nearby-toggle').click();
-  await expect(names(page)).toHaveText([readyNames[1], readyNames[2], pendingNames[0]]);
+  await context.setGeolocation(origin);
+  await expect(names(page)).toHaveText([readyNames[1], readyNames[2], pendingNames[0]], { timeout: 25000 });
   await page.locator('#sort-filter').selectOption('distance-asc');
   await expect(names(page)).toHaveText([pendingNames[0], readyNames[1], readyNames[2]]);
   await expect(headings(page)).toHaveCount(0);

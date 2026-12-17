@@ -21,7 +21,7 @@ for(const theme of themes)for(const [width,height]of sizes)test(`${theme} ${widt
   await qualityFixture(page,kind==='workplace'?'barbero':'cliente',theme);
   await page.route('**/api/citas/audit/resena',r=>r.fulfill({json:{id:'audit',profesional:'Profesional de prueba',servicio:'Corte',fecha_hora:'2029-12-01T15:00:00Z',asistio:true,resena:null}}));
   await page.route('**/api/usuarios/barberos/*/resenas*',r=>r.fulfill({json:{total:1,promedio:5,page:1,items:[{id:1,autor:'Cliente de prueba',puntuacion:5,comentario:'Excelente servicio de prueba.',fecha_publicacion:'2029-12-01T15:00:00Z'}]}}));
-  await page.addInitScript(()=>Object.defineProperty(navigator,'geolocation',{configurable:true,value:{getCurrentPosition(_success: PositionCallback, error: (position: { code: number }) => void){error({code:1});}}}));
+  await page.addInitScript(()=>Object.defineProperty(navigator,'geolocation',{configurable:true,value:{clearWatch(){},watchPosition(_success: PositionCallback, error: (position: { code: number }) => void){error({code:1});}}}));
   const paths={review:'/resena?cita=audit',public:'/barbero?barbero=10',catalog:'/barberos',workplace:'/perfil-profesional#mi-negocio'};
   await ready(page,paths[kind]);
   let selector;

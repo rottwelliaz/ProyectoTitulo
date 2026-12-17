@@ -109,6 +109,7 @@
 .home-nav {
   align-items: center;
   display: flex;
+  flex-wrap: wrap;
   gap: 2rem;
   justify-content: flex-end;
 }
@@ -983,7 +984,7 @@ html[data-theme='dark'] .social-links a {
   .home-nav {
     grid-column: 1 / -1;
     justify-content: flex-start;
-    overflow-x: auto;
+    overflow: visible;
     padding-bottom: 0.35rem;
   }
 

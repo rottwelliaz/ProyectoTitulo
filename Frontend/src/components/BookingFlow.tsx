@@ -385,6 +385,16 @@ export default function BookingFlow() {
       return;
     }
 
+if (new Date(selectedSlot.fecha_hora).getTime() - Date.now() < 30 * 60_000) {
+  setError('');
+  void notifyWarning(
+    'Debes reservar con al menos 30 minutos de anticipación. Selecciona otro horario.',
+    'Anticipación mínima'
+  );
+  return;
+}
+
+
     if (requiresProof && !proofData) {
       setError('Debes subir el comprobante de transferencia antes de reservar.');
       return;

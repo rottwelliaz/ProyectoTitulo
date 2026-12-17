@@ -1,4 +1,5 @@
-import { test, expect, type Page } from '@playwright/test';
+import { test, expect as baseExpect, type Page } from '@playwright/test';
+const expect = baseExpect.configure({ timeout: 25000 });
 import AxeBuilder from '@axe-core/playwright';
 import { qualityFixture, ready } from './quality-fixture';
 import { mockMapTiles } from './map-fixture';
@@ -54,7 +55,11 @@ for (const theme of ['original', 'light', 'dark']) for (const width of [1920, 13
     expect(controls[0].width).toBeLessThan(180);
     await screenshot(page, info.outputPath('varios-resultados.png'));
 
+    // The shared fixture freezes 2030 for booking; native fixes use the real device date.
+    await page.clock.setFixedTime(new Date());
     await page.locator('#nearby-toggle').click();
+    // Emit a fresh device reading after observation starts; the initial emulated fix is older.
+    await context.setGeolocation(origin);
     await expect(page.locator('#client-location-status')).toContainText('Ubicación detectada');
     await expect(cards).toHaveCount(3);
     await expect(mapPanel).toBeVisible();
@@ -127,7 +132,7 @@ for (const theme of ['original', 'light', 'dark']) for (const width of [1920, 13
 }
 
 test('selección manual directa no solicita permiso; puede elegir otro punto y quitar el filtro', async ({ page }) => {
-  await page.addInitScript(() => { (window as any).geoCalls = 0; Object.defineProperty(navigator, 'geolocation', { configurable: true, value: { getCurrentPosition() { (window as any).geoCalls++; } } }); });
+  await page.addInitScript(() => { (window as any).geoCalls = 0; Object.defineProperty(navigator, 'geolocation', { configurable: true, value: { clearWatch() {}, watchPosition() { (window as any).geoCalls++; } } }); });
   await catalog(page);
   await page.locator('#client-map-toggle').click();
   const map = page.locator('#client-location [data-geo-map]'); await map.scrollIntoViewIfNeeded();
@@ -149,13 +154,14 @@ test('selección manual directa no solicita permiso; puede elegir otro punto y q
 });
 
 test('puede desactivar durante la solicitud e ignora su respuesta tardía', async ({ page }) => {
-  await page.addInitScript(() => Object.defineProperty(navigator, 'geolocation', { configurable: true, value: { getCurrentPosition(success: (position: unknown) => void) { (window as any).resolveGeo = success; } } }));
+  await page.addInitScript(() => Object.defineProperty(navigator, 'geolocation', { configurable: true, value: { clearWatch() { (window as any).geoCleared = true; }, watchPosition(success: (position: unknown) => void) { (window as any).resolveGeo = success; return 1; } } }));
   await catalog(page);
   await page.locator('#nearby-toggle').click();
   await expect(page.locator('#nearby-toggle')).toHaveAttribute('aria-busy', 'true');
   await expect(page.locator('#client-location-status')).toHaveText('Buscando tu ubicación…');
   await page.locator('#nearby-clear').click();
-  await page.evaluate(origin => (window as any).resolveGeo({ coords: origin }), origin);
+  expect(await page.evaluate(() => (window as any).geoCleared)).toBe(true);
+  await page.evaluate(origin => (window as any).resolveGeo({ timestamp: Date.now(), coords: origin }), origin);
   await expect(page.locator('#nearby-toggle')).toHaveAttribute('aria-pressed', 'false');
   await expect(page.locator('#nearby-toggle')).not.toHaveAttribute('aria-busy');
   await expect(page.locator('.barber-distance')).toHaveCount(0);

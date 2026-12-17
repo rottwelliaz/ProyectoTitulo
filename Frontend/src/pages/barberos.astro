@@ -27,7 +27,7 @@ import LocationPicker from '../components/LocationPicker.astro';
       </label>
 
       <nav slot="public-navigation" data-public-navigation class="barbers-nav" aria-label="Navegación principal">
-        <a href="/home">Inicio</a>
+        <a href="/home" data-session-home>Inicio</a>
         <a href="/home#como-funciona">Cómo funciona</a>
         <a class="active" href="/barberos">Barberos</a>
         <a href="/home#contacto">Sobre nosotros</a>
@@ -82,6 +82,7 @@ import LocationPicker from '../components/LocationPicker.astro';
           <div class="nearby-feedback">
             <span id="nearby-filter-state" class="nearby-state" aria-live="polite">Filtro desactivado</span>
             <p id="client-location-status" class="geo-status" role="status" aria-live="polite"></p>
+            <p id="client-location-coverage" class="geo-status" role="status" aria-live="polite" hidden></p>
             <p class="geo-hint">Distancias aproximadas en línea recta. Ubicación solo durante esta visita.</p>
           </div>
           <div id="client-manual-location" class="nearby-map-panel" hidden>
@@ -181,11 +182,13 @@ import LocationPicker from '../components/LocationPicker.astro';
   let origin: Coordinates | null = null;
   let nearbyEnabled = false;
   let locationRequest = 0;
+  let locationController: AbortController | undefined;
   let selectedMapBarberId: number | null = null;
   let professionalMap: ReturnType<typeof createProfessionalMap> | undefined;
   const nearbyToggle = document.querySelector<HTMLButtonElement>('#nearby-toggle')!;
   const distanceFilter = document.querySelector<HTMLSelectElement>('#distance-filter')!;
   const locationStatus = document.querySelector<HTMLElement>('#client-location-status')!;
+  const coverageNotice = document.querySelector<HTMLElement>('#client-location-coverage')!;
   const filterState = document.querySelector<HTMLElement>('#nearby-filter-state')!;
   const mapToggle = document.querySelector<HTMLButtonElement>('#client-map-toggle')!;
   const manualMap = document.querySelector<HTMLElement>('#client-manual-location')!;
@@ -197,6 +200,7 @@ import LocationPicker from '../components/LocationPicker.astro';
     return nearbyEnabled && origin && validCoordinates(place) ? haversineKm(origin, place) : null;
   };
   const locationPicker = createLocationPicker(document.querySelector<HTMLElement>('#client-location')!, point => {
+    locationController?.abort();
     locationRequest++;
     nearbyToggle.removeAttribute('aria-busy');
     origin = point;
@@ -220,6 +224,7 @@ import LocationPicker from '../components/LocationPicker.astro';
     return [1, 3, 5, 10, 20].includes(radius) ? radius : 5;
   };
   function clearReference() {
+    locationController?.abort();
     locationRequest++;
     nearbyToggle.removeAttribute('aria-busy');
     origin = null;
@@ -236,10 +241,12 @@ import LocationPicker from '../components/LocationPicker.astro';
   }
   async function locateClient() {
     const version = ++locationRequest;
+    locationController?.abort();
+    locationController = new AbortController();
     nearbyToggle.setAttribute('aria-busy', 'true');
     locationStatus.textContent = 'Buscando tu ubicación…';
     try {
-      const result = await currentPosition();
+      const result = await currentPosition(locationController.signal);
       if (version !== locationRequest || !nearbyEnabled) return;
       origin = result.coordinates;
       locationPicker.setValue(origin);
@@ -475,6 +482,14 @@ import LocationPicker from '../components/LocationPicker.astro';
 
   const renderBarbers = () => {
     if (!grid || !countLabel || catalogState !== 'ready') return;
+    // Coverage follows the catalog's largest existing radius, independent of text filters.
+    const locatedPlaces = barbers.map(barber => barber.perfilBarbero?.lugarTrabajo).filter(validCoordinates);
+    const outsideCoverage = nearbyEnabled && origin && locatedPlaces.length > 0
+      && locatedPlaces.every(place => haversineKm(origin!, place) > 20);
+    coverageNotice.hidden = !outsideCoverage;
+    coverageNotice.textContent = outsideCoverage
+      ? 'No hay profesionales con ubicación registrada a menos de 20 km del punto seleccionado. Puedes actualizar tu ubicación con «Cerca de mí», elegir un punto en el mapa o usar «Quitar filtro» para consultar todos los barberos.'
+      : '';
 
     const favorites = getFavorites();
     const filtered = getFilteredBarbers();

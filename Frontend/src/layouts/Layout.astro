@@ -6,6 +6,8 @@ import '../styles/notifications.css';
 import { privateRoutes, normalizePath } from '../lib/access';
 import { getImage } from 'astro:assets';
 import logoConce from '../assets/logotesis.png';
+import SessionNav from '../components/SessionNav.astro';
+import { initializeTheme } from '../lib/theme';
 
 const [favicon32, favicon64, touchIcon] = await Promise.all(
   [32, 64, 180].map(width => getImage({ src: logoConce, width, height: width, format: 'png' })),
@@ -17,6 +19,8 @@ interface Props {
 
 const { title } = Astro.props;
 const isPrivate = Boolean(privateRoutes[normalizePath(Astro.url.pathname)]);
+const hasPublicHeader = ['/home', '/barberos', '/barbero'].includes(normalizePath(Astro.url.pathname));
+const isAccessPage = ['/', '/login', '/registro', '/recuperar-contrasena', '/restablecer-contrasena'].includes(normalizePath(Astro.url.pathname));
 ---
 
 <!doctype html>
@@ -28,18 +32,16 @@ const isPrivate = Boolean(privateRoutes[normalizePath(Astro.url.pathname)]);
     <link rel="icon" type="image/png" sizes="64x64" href={favicon64.src} />
     <link rel="apple-touch-icon" sizes="180x180" href={touchIcon.src} />
     <meta id="theme-color" name="theme-color" content="#020b18" />
-    <script is:inline>
-      (() => {
-        let savedTheme;
-        try { savedTheme = localStorage.getItem('ui-theme'); } catch {}
-        const theme = ['original', 'light', 'dark'].includes(savedTheme) ? savedTheme : 'original';
-        document.documentElement.dataset.theme = theme;
-      })();
-    </script>
+    <script is:inline set:html={`(${initializeTheme.toString()})();`} />
     <title>{title}</title>
     <slot name="head" />
   </head>
   <body>
+    {!isPrivate && !hasPublicHeader && !isAccessPage && (
+      <header class="public-account-header">
+        <SessionNav />
+      </header>
+    )}
     {isPrivate && <>
       <div class="session-gate" role="status" aria-live="polite">
         <p id="session-status">Comprobando tu sesión…</p>
@@ -54,6 +56,10 @@ const isPrivate = Boolean(privateRoutes[normalizePath(Astro.url.pathname)]);
       import { requireSession, watchSession } from '../lib/session';
       import { safePhotoUrl, setPhotoBackground } from '../lib/profilePhoto';
       import { trapDialogFocus } from '../lib/dialogFocus';
+      import { watchTheme } from '../lib/theme';
+      import { initializeHomeNavigation } from '../lib/homeNavigation';
+      watchTheme();
+      initializeHomeNavigation();
       document.addEventListener('keydown', trapDialogFocus);
       if (document.documentElement.dataset.private === 'true') {
         void requireSession();
@@ -72,12 +78,6 @@ const isPrivate = Boolean(privateRoutes[normalizePath(Astro.url.pathname)]);
 
       updateThemeColor();
       window.addEventListener('ui-theme-change', updateThemeColor);
-      window.addEventListener('storage', (event) => {
-        if (event.key !== 'ui-theme') return;
-        const theme = ['original', 'light', 'dark'].includes(event.newValue || '') ? event.newValue! : 'original';
-        document.documentElement.dataset.theme = theme;
-        updateThemeColor();
-      });
 
       const getSavedUser = () => {
         try {
@@ -155,6 +155,8 @@ const isPrivate = Boolean(privateRoutes[normalizePath(Astro.url.pathname)]);
         if (event.defaultPrevented || !(event.target instanceof Element)) return;
         const link = (event.target as HTMLElement).closest<HTMLAnchorElement>('a[href*="#"]');
         if (!link) return;
+        // Professional home links select a panel/tab through that panel's router.
+        if (link.hasAttribute('data-session-home') && document.documentElement.dataset.private === 'true') return;
 
         const href = link.getAttribute('href');
         if (!href || href === '#') return;

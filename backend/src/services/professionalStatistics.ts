@@ -24,8 +24,8 @@ export async function professionalStatistics(barberoId: number, start: Date, end
         COALESCE(c."servicioId", 'historico:' || COALESCE(NULLIF(c."nombreServicioReservado", ''), 'sin-nombre')) AS servicio,
         COALESCE(NULLIF(c."nombreServicioReservado", ''), s."nombre_servicio", 'Servicio histórico sin nombre') AS nombre,
         CASE WHEN c."precioReservado" >= 0 THEN c."precioReservado" END AS precio,
-        ((c."estado" = 'finalizada' AND a."asistio" IS DISTINCT FROM FALSE)
-          OR (c."estado" = 'confirmada' AND a."asistio" = TRUE))
+        (c."estado" IN ('finalizada', 'confirmada')
+          AND a."asistio" IS DISTINCT FROM FALSE)
           AND c."duracionReservada" > 0
           AND c."fecha_hora" + c."duracionReservada" * INTERVAL '1 minute' <= (${now.toISOString()}::timestamptz AT TIME ZONE 'UTC') AS realizada
       FROM "Cita" c

@@ -107,8 +107,10 @@ for (const theme of ['original', 'light', 'dark']) for (const width of [1920, 13
 
     await expect(page.locator('.nearby-radius')).toContainText('Radio:');
     await expect(page.locator('#nearby-filter-state')).toHaveText('Filtro desactivado');
+    await page.clock.setFixedTime(new Date());
     await page.locator('#nearby-toggle').click();
-    await expect(page.locator('#nearby-filter-state')).toHaveText('Filtro activo');
+    await context.setGeolocation({ latitude: place.latitud, longitude: place.longitud, accuracy: 20 });
+    await expect(page.locator('#nearby-filter-state')).toHaveText('Filtro activo', { timeout: 25000 });
     await expect(cards).toHaveCount(3); // Includes the professional without services.
     await expect(page.locator('#barbers-count')).toHaveText('Mostrando 3 profesionales');
     await expect(page.locator('[data-barber-id="23"]')).toBeVisible();

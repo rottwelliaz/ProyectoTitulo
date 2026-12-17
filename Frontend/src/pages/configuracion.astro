@@ -310,44 +310,28 @@ import '../styles/profile.css';
 
 <script>
   import { requireSession } from '../lib/session';
+  import { currentTheme, isTheme, setTheme, themeNames } from '../lib/theme';
   void (async () => {
     if (!(await requireSession())) return;
-  type InterfaceTheme = 'original' | 'light' | 'dark';
+    const themeInputs = Array.from(document.querySelectorAll<HTMLInputElement>('input[name="interface-theme"]'));
+    const themeFeedback = document.querySelector<HTMLParagraphElement>('#theme-feedback');
 
-  const themeNames: Record<InterfaceTheme, string> = {
-    original: 'Original',
-    light: 'Claro',
-    dark: 'Oscuro',
-  };
-  const validThemes: InterfaceTheme[] = ['original', 'light', 'dark'];
-  const themeInputs = Array.from(document.querySelectorAll<HTMLInputElement>('input[name="interface-theme"]'));
-  const themeFeedback = document.querySelector<HTMLParagraphElement>('#theme-feedback');
-
-  const selectTheme = (theme: InterfaceTheme, announce = false) => {
-    document.documentElement.dataset.theme = theme;
-    localStorage.setItem('ui-theme', theme);
-
+    const updateSelection = () => {
+      const theme = currentTheme();
+      themeInputs.forEach((input) => {
+        const selected = input.value === theme;
+        input.checked = selected;
+        input.closest('.theme-option')?.classList.toggle('is-selected', selected);
+      });
+    };
+    updateSelection();
+    window.addEventListener('ui-theme-change', updateSelection);
     themeInputs.forEach((input) => {
-      const selected = input.value === theme;
-      input.checked = selected;
-      input.closest('.theme-option')?.classList.toggle('is-selected', selected);
+      input.addEventListener('change', () => {
+        if (!isTheme(input.value)) return;
+        setTheme(input.value);
+        if (themeFeedback) themeFeedback.textContent = `Tema ${themeNames[input.value]} aplicado y guardado.`;
+      });
     });
-
-    if (themeFeedback) {
-      themeFeedback.textContent = announce ? `Tema ${themeNames[theme]} aplicado y guardado.` : '';
-    }
-
-    window.dispatchEvent(new Event('ui-theme-change'));
-  };
-
-  const savedTheme = localStorage.getItem('ui-theme');
-  const initialTheme = validThemes.includes(savedTheme as InterfaceTheme)
-    ? savedTheme as InterfaceTheme
-    : 'original';
-  selectTheme(initialTheme);
-
-  themeInputs.forEach((input) => {
-    input.addEventListener('change', () => selectTheme(input.value as InterfaceTheme, true));
-  });
   })();
 </script>

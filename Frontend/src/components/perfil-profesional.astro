@@ -317,6 +317,19 @@ import {
   });
   window.addEventListener('hashchange', showView);
   window.addEventListener('popstate', showView);
+  document.addEventListener('click', event => {
+    if (event.defaultPrevented || !(event.target instanceof Element) || event.button !== 0
+      || event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
+    const link = event.target.closest<HTMLAnchorElement>('a[data-session-home]');
+    if (!link) return;
+    const destination = new URL(link.href);
+    if (destination.origin !== location.origin || destination.pathname !== location.pathname
+      || destination.search !== location.search) return;
+    // Reapply the explicit tab even when the hash did not change after visiting Services.
+    event.preventDefault();
+    if (link.href !== location.href) history.pushState(null, '', link.href);
+    void showView();
+  });
   showView();
 
   const professionalName = document.querySelector<HTMLElement>('#professional-name');
