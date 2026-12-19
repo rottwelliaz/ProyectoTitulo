@@ -1,6 +1,7 @@
 ---
 import logoConce from '../assets/logotesis.png';
 import SessionNav from './SessionNav.astro';
+import AdminBarberStatistics from './AdminBarberStatistics';
 import {
   BadgeCheck,
   CalendarCheck,
@@ -142,7 +143,7 @@ import {
       <div class="admin-panel-header">
         <div>
           <h2>Barberos registrados</h2>
-          <p>Incluye aprobados y pendientes, con sus servicios y lugar de trabajo.</p>
+          <p>Consulta las atenciones de cada barbero o administra su cuenta.</p>
         </div>
       </div>
       <div id="admin-barberos-list" class="admin-table-list"></div>
@@ -169,6 +170,8 @@ import {
     </section>
   </section>
 </main>
+
+<AdminBarberStatistics client:load />
 
 <dialog id="admin-edit-modal" class="admin-modal-backdrop" aria-labelledby="admin-edit-title" hidden>
   <section class="admin-modal">
@@ -217,6 +220,7 @@ import {
         <input name="password" type="password" minlength="8" maxlength="72" placeholder="Dejar vacío para mantener la actual" />
       </label>
 
+      <section id="admin-edit-context" class="admin-edit-context" aria-label="Información administrativa adicional" hidden></section>
       <p id="admin-edit-message" class="admin-edit-message" hidden></p>
 
       <div class="admin-modal-actions">
@@ -392,6 +396,22 @@ import {
     approvedInput.checked = user.rol !== 'barbero' ? true : Boolean(user.aprobado);
     passwordInput.value = '';
 
+    const context = document.querySelector<HTMLElement>('#admin-edit-context');
+    if (context) {
+      context.hidden = user.rol !== 'barbero';
+      const profile = user.perfilBarbero;
+      context.innerHTML = user.rol === 'barbero' ? `<h3>Información administrativa</h3>
+        <p>Creado: ${escapeHtml(formatDate(user.fecha_creacion))} · Citas: ${escapeHtml(profile?._count?.citas || 0)}</p>
+        <p>Barbería: ${escapeHtml(profile?.lugarTrabajo?.nombre_barberia || 'Sin lugar registrado')}</p>
+        <p>Dirección: ${escapeHtml(profile?.lugarTrabajo?.direccion || 'Sin dirección')}</p>
+        <p>Biografía: ${escapeHtml(profile?.biografia || 'Sin biografía')}</p>
+        <p>Estado de la cuenta: ${user.activo === false ? 'Desactivada' : 'Activa'}</p>
+        ${user.solicitudProfesional ? `<p>Solicitud: ${escapeHtml(user.solicitudProfesional.estado)} ${escapeHtml(user.solicitudProfesional.motivoRechazo || '')}</p>` : ''}
+        <p>Servicios: ${escapeHtml(profile?._count?.servicios ?? profile?.servicios?.length ?? 0)}</p>
+        ${(profile?.servicios || []).map(service => `<p>${escapeHtml(service.nombre_servicio)} · ${escapeHtml(new Intl.NumberFormat('es-CL', { style: 'currency', currency: 'CLP' }).format(service.precio))}</p>`).join('')}
+        ${user.activo === false ? `<button class="admin-approve-button" type="button" data-reactivate-id="${escapeHtml(user.id)}">Reactivar</button>` : ''}` : '';
+    }
+
     toggleApprovedField();
     clearEditMessage();
     editModal.hidden = false;
@@ -418,7 +438,7 @@ import {
       : '<span class="admin-pill is-warning">Pendiente</span>';
   };
 
-  const renderUserCard = (user: AdminUser, options: { showBarberInfo?: boolean; allowApprove?: boolean; allowDelete?: boolean; allowEdit?: boolean } = {}) => {
+  const renderUserCard = (user: AdminUser, options: { compactBarber?: boolean; showBarberInfo?: boolean; allowApprove?: boolean; allowDelete?: boolean; allowEdit?: boolean } = {}) => {
     const profile = user.perfilBarbero;
     const workplace = profile?.lugarTrabajo;
     const services = profile?.servicios || [];
@@ -436,19 +456,21 @@ import {
               <h3>${escapeHtml(user.nombre)}</h3>
               <p>${escapeHtml(user.email)}</p>
             </div>
-            ${statusPill(user)}
+            ${options.compactBarber ? (user.aprobado ? '<span class="admin-pill is-ok">Aprobado</span>' : '<span class="admin-pill is-warning">Pendiente</span>') : statusPill(user)}
           </div>
 
           <div class="admin-user-meta">
             <span>Rol: ${escapeHtml(user.rol)}</span>
+            ${!options.compactBarber ? `
             ${user.rol === 'barbero' ? `<span>Estado de aprobación: ${user.aprobado ? 'Aprobado' : 'No aprobado'}</span>` : ''}
             <span>Teléfono: ${escapeHtml(user.telefono || 'No registrado')}</span>
             <span>Creado: ${escapeHtml(formatDate(user.fecha_creacion))}</span>
             ${user.solicitudProfesional ? `<span>Solicitud: ${escapeHtml(user.solicitudProfesional.estado)} ${escapeHtml(user.solicitudProfesional.motivoRechazo || '')}</span>` : ''}
             <span>Citas: ${escapeHtml(citasCount)}</span>
+            ` : ''}
           </div>
 
-          ${options.showBarberInfo ? `
+          ${options.showBarberInfo && !options.compactBarber ? `
             <div class="admin-barber-details">
               <span>Barbería: ${escapeHtml(workplace?.nombre_barberia || 'Sin lugar registrado')}</span>
               <span>Dirección: ${escapeHtml(workplace?.direccion || 'Sin dirección')}</span>
@@ -465,13 +487,14 @@ import {
         </div>
 
         <div class="admin-user-actions">
-          ${user.activo === false ? `<button class="admin-approve-button" type="button" data-reactivate-id="${escapeHtml(user.id)}">Reactivar</button>` : ''}
+          ${options.compactBarber ? `<button class="admin-secondary-button" type="button" data-attentions-id="${escapeHtml(user.id)}"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M4 20V10m5 10V6m5 14v-7m5 7V3M2 8l6-5 6 6 7-7" /></svg>Ver atenciones</button>` : ''}
+          ${user.activo === false && !options.compactBarber ? `<button class="admin-approve-button" type="button" data-reactivate-id="${escapeHtml(user.id)}">Reactivar</button>` : ''}
           ${options.allowEdit ? `
             <button class="admin-edit-button" type="button" data-edit-id="${escapeHtml(user.id)}">
               <span>Editar</span>
             </button>
           ` : ''}
-          ${options.allowApprove && user.rol === 'barbero' && !user.aprobado && user.solicitudProfesional?.estado === 'pendiente' && user.activo !== false ? `
+          ${!options.compactBarber && options.allowApprove && user.rol === 'barbero' && !user.aprobado && user.solicitudProfesional?.estado === 'pendiente' && user.activo !== false ? `
             <button class="admin-approve-button" type="button" data-approve-id="${escapeHtml(user.id)}">
               <span>Aprobar</span>
             </button>
@@ -496,7 +519,7 @@ import {
     const table = mountCardTable(container, {
       endpoint: '/usuarios/admin/dashboard?table=' + tab, label: 'Usuarios: ' + tab, orders: userOrders,
       empty: tab === 'pendientes' ? 'No hay solicitudes pendientes.' : 'No hay usuarios registrados.',
-      render: user => renderUserCard(user, { allowEdit: true, allowDelete: tab !== 'admins' && tab !== 'pendientes', allowApprove: tab === 'pendientes' || tab === 'barberos', showBarberInfo: tab === 'pendientes' || tab === 'barberos' }),
+      render: user => renderUserCard(user, { compactBarber: tab === 'barberos', allowEdit: true, allowDelete: tab !== 'admins' && tab !== 'pendientes', allowApprove: tab === 'pendientes', showBarberInfo: tab === 'pendientes' }),
       onRows: rows => { tableRows.set(tab, rows); dashboardUsers = [...new Map([...tableRows.values()].flat().map(user => [user.id, user])).values()]; },
       onDraw: () => {
         container.querySelectorAll<HTMLElement>('.admin-user-card').forEach(card => {
@@ -704,6 +727,11 @@ import {
 
   document.addEventListener('click', (event) => {
     const target = event.target as HTMLElement;
+    const attentionsButton = target.closest<HTMLButtonElement>('[data-attentions-id]');
+    if (attentionsButton?.dataset.attentionsId) {
+      const user = dashboardUsers.find(item => String(item.id) === attentionsButton.dataset.attentionsId);
+      if (user) window.dispatchEvent(new CustomEvent('admin-view-attentions', { detail: { id: user.id, nombre: user.nombre, email: user.email, aprobado: user.aprobado } }));
+    }
     const rejectButton = target.closest<HTMLButtonElement>('[data-reject-id]');
     if (rejectButton?.dataset.rejectId) void rejectBarber(rejectButton.dataset.rejectId);
     const reactivateButton = target.closest<HTMLButtonElement>('[data-reactivate-id]');

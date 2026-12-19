@@ -49,6 +49,25 @@ html[data-theme='dark'] {
 .nearby-feedback .geo-hint { color: var(--geo-muted); font-size: .78rem; }
 .nearby-feedback :is(.geo-status, .geo-hint) { margin: 0; }
 .nearby-feedback .geo-status:empty { display: none; }
+.nearby-search-feedback { background: var(--geo-input); border: 1px solid var(--geo-border); border-radius: 16px; padding: 1rem; }
+.nearby-search-status { align-items: flex-start; display: flex; gap: .8rem; }
+.nearby-search-icon { align-items: center; background: var(--geo-surface); border-radius: 50%; color: var(--geo-accent); display: inline-flex; flex: 0 0 44px; height: 44px; justify-content: center; }
+.nearby-search-status h2 { color: var(--geo-text); font-size: 1rem; font-weight: 750; line-height: 1.5; margin: 0; }
+.nearby-search-status p { color: var(--geo-muted); font-size: .875rem; line-height: 1.6; margin: .25rem 0 0; }
+.nearby-search-feedback [data-nearby-spinner] { animation: nearby-spin 1s linear infinite; color: #3b9aff; }
+.nearby-search-progress { background: var(--geo-surface); border-radius: 8px; height: 4px; margin-top: .85rem; overflow: hidden; }
+.nearby-search-progress span { animation: nearby-progress 1.5s ease-in-out infinite alternate; background: #1261d8; border-radius: inherit; display: block; height: 100%; width: 35%; }
+.nearby-search-actions { display: flex; flex-wrap: wrap; gap: .65rem; margin-top: 1rem; }
+.nearby-search-actions .nearby-toggle { align-items: center; display: inline-flex; flex: 1 1 230px; font-size: .875rem; font-weight: 650; gap: .5rem; justify-content: center; min-height: 44px; }
+.nearby-search-actions svg { flex: 0 0 auto; }
+.nearby-search-actions .nearby-search-primary { background: #1261d8; border-color: #1261d8; color: #fff; }
+.nearby-search-actions .nearby-search-clear { background: transparent; color: var(--geo-muted); }
+.nearby-search-actions button:hover { border-color: var(--geo-accent); }
+@keyframes nearby-spin { to { transform: rotate(360deg); } }
+@keyframes nearby-progress { from { transform: translateX(0); } to { transform: translateX(185%); } }
+@media (prefers-reduced-motion: reduce) {
+  .nearby-search-feedback [data-nearby-spinner], .nearby-search-progress span { animation: none; }
+}
 .nearby-map-panel { border-top: 1px solid var(--geo-border); min-width: 0; padding-top: 12px; }
 .location-picker.is-compact { display: grid; gap: 10px; padding: 12px; }
 .location-picker.is-compact > .geo-label { font-size: .875rem; margin: 0; }

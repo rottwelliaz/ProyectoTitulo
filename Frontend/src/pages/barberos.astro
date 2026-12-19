@@ -6,6 +6,9 @@ import {
   List,
   Map,
   MapPin,
+  MapPinOff,
+  LoaderCircle,
+  RotateCcw,
   Search,
   SlidersHorizontal,
   Table2,
@@ -85,6 +88,19 @@ import LocationPicker from '../components/LocationPicker.astro';
             <p id="client-location-coverage" class="geo-status" role="status" aria-live="polite" hidden></p>
             <p class="geo-hint">Distancias aproximadas en línea recta. Ubicación solo durante esta visita.</p>
           </div>
+          <section id="nearby-search-feedback" class="nearby-search-feedback" aria-label="Estado de búsqueda cercana" hidden>
+            <div class="nearby-search-status" role="status" aria-live="polite" aria-atomic="true">
+              <span class="nearby-search-icon" aria-hidden="true"><LoaderCircle data-nearby-spinner size={24} /><MapPinOff data-nearby-empty-icon size={24} hidden /></span>
+              <div><h2 id="nearby-search-message"></h2><p id="nearby-search-description"></p></div>
+            </div>
+            <div class="nearby-search-progress" aria-hidden="true" hidden><span></span></div>
+            <div class="nearby-search-actions" hidden>
+              <button id="nearby-expand" class="nearby-toggle nearby-search-primary" type="button" hidden><Search size={18} aria-hidden="true" /><span></span></button>
+              <button id="nearby-retry" class="nearby-toggle nearby-search-primary" type="button" hidden><RotateCcw size={18} aria-hidden="true" />Reintentar</button>
+              <button id="nearby-select-manually" class="nearby-toggle" type="button"><MapPin size={18} aria-hidden="true" />Seleccionar ubicación manualmente</button>
+              <button id="nearby-remove-filter" class="nearby-toggle nearby-search-clear" type="button"><X size={18} aria-hidden="true" />Quitar filtro geográfico</button>
+            </div>
+          </section>
           <div id="client-manual-location" class="nearby-map-panel" hidden>
             <LocationPicker id="client-location" label="Mapa de profesionales y punto de búsqueda" compact showClear={false} />
             <div class="professional-map-legend" aria-label="Leyenda del mapa">
@@ -181,6 +197,8 @@ import LocationPicker from '../components/LocationPicker.astro';
   let barbers: BarberUser[] = [];
   let origin: Coordinates | null = null;
   let nearbyEnabled = false;
+  let locationPending = false;
+  let locationFailed = false;
   let locationRequest = 0;
   let locationController: AbortController | undefined;
   let selectedMapBarberId: number | null = null;
@@ -194,6 +212,12 @@ import LocationPicker from '../components/LocationPicker.astro';
   const manualMap = document.querySelector<HTMLElement>('#client-manual-location')!;
   const mapStatus = document.querySelector<HTMLElement>('#professional-map-status')!;
   const clearNearby = document.querySelector<HTMLButtonElement>('#nearby-clear')!;
+  const nearbyFeedback = document.querySelector<HTMLElement>('#nearby-search-feedback')!;
+  const nearbyMessage = document.querySelector<HTMLElement>('#nearby-search-message')!;
+  const nearbyDescription = document.querySelector<HTMLElement>('#nearby-search-description')!;
+  const expandNearby = document.querySelector<HTMLButtonElement>('#nearby-expand')!;
+  const retryNearby = document.querySelector<HTMLButtonElement>('#nearby-retry')!;
+  const searchRadii = Array.from(distanceFilter.options, option => Number(option.value));
   const distanceOption = sortFilter!.querySelector<HTMLOptionElement>('[value="distance-asc"]')!;
   const distanceTo = (barber: BarberUser) => {
     const place = barber.perfilBarbero?.lugarTrabajo;
@@ -202,6 +226,8 @@ import LocationPicker from '../components/LocationPicker.astro';
   const locationPicker = createLocationPicker(document.querySelector<HTMLElement>('#client-location')!, point => {
     locationController?.abort();
     locationRequest++;
+    locationPending = false;
+    locationFailed = false;
     nearbyToggle.removeAttribute('aria-busy');
     origin = point;
     if (point && !nearbyEnabled) {
@@ -226,10 +252,45 @@ import LocationPicker from '../components/LocationPicker.astro';
   function clearReference() {
     locationController?.abort();
     locationRequest++;
+    locationPending = false;
+    locationFailed = false;
     nearbyToggle.removeAttribute('aria-busy');
     origin = null;
     selectedMapBarberId = null;
     locationPicker.setValue(null);
+  }
+  function updateNearbyFeedback() {
+    const searching = nearbyEnabled && (locationPending || (Boolean(origin) && catalogState === 'loading'));
+    // Geographic absence is independent of the text query. Do not claim that
+    // the radius is empty when another search filter excluded nearby barbers.
+    const empty = nearbyEnabled && Boolean(origin) && catalogState === 'ready' && !barbers.some(barber => {
+      const distance = distanceTo(barber);
+      return distance !== null && distance <= searchRadiusKm();
+    });
+    const failed = nearbyEnabled && locationFailed;
+    nearbyFeedback.hidden = !searching && !failed && !empty;
+    nearbyFeedback.dataset.state = searching ? 'loading' : failed ? 'error' : empty ? 'empty' : 'idle';
+    nearbyMessage.textContent = searching ? 'Buscando barberos cerca de ti...'
+      : failed ? 'No pudimos obtener tu ubicación'
+      : empty ? `No encontramos barberos dentro de ${searchRadiusKm()} km de tu ubicación` : '';
+    nearbyDescription.textContent = searching
+      ? `Estamos ${locationPending ? 'obteniendo tu ubicación y buscando' : 'consultando'} profesionales en un radio de ${searchRadiusKm()} km.`
+      : failed ? 'Reintenta, selecciona un punto en el mapa o continúa sin filtro geográfico.'
+      : empty ? 'Amplía el radio de búsqueda o selecciona otra ubicación para encontrar más profesionales.' : '';
+    nearbyFeedback.querySelector<HTMLElement>('[data-nearby-spinner]')!.toggleAttribute('hidden', !searching);
+    nearbyFeedback.querySelector<HTMLElement>('[data-nearby-empty-icon]')!.toggleAttribute('hidden', searching);
+    nearbyFeedback.querySelector<HTMLElement>('.nearby-search-progress')!.hidden = !searching;
+    nearbyFeedback.querySelector<HTMLElement>('.nearby-search-actions')!.hidden = searching;
+    const nextRadius = searchRadii[searchRadii.indexOf(searchRadiusKm()) + 1];
+    expandNearby.hidden = !empty || searching || failed || nextRadius === undefined;
+    expandNearby.querySelector('span')!.textContent = nextRadius === undefined ? '' : `Ampliar búsqueda a ${nextRadius} km`;
+    retryNearby.hidden = !failed || searching;
+    nearbyToggle.toggleAttribute('aria-busy', searching);
+    if (searching) nearbyToggle.setAttribute('aria-busy', 'true');
+    if (grid) { grid.hidden = searching; grid.setAttribute('aria-busy', String(searching || catalogState === 'loading')); }
+    if (pagination) pagination.hidden = searching;
+    if (searching && countLabel) countLabel.textContent = 'Buscando barberos cerca de ti...';
+    return { searching, empty };
   }
   function updateGeographicResults() {
     filterState.textContent = !nearbyEnabled ? 'Filtro desactivado' : origin ? 'Filtro activo' : 'Esperando ubicación';
@@ -243,8 +304,10 @@ import LocationPicker from '../components/LocationPicker.astro';
     const version = ++locationRequest;
     locationController?.abort();
     locationController = new AbortController();
-    nearbyToggle.setAttribute('aria-busy', 'true');
-    locationStatus.textContent = 'Buscando tu ubicación…';
+    locationPending = true;
+    locationFailed = false;
+    locationStatus.textContent = '';
+    updateGeographicResults();
     try {
       const result = await currentPosition(locationController.signal);
       if (version !== locationRequest || !nearbyEnabled) return;
@@ -252,11 +315,16 @@ import LocationPicker from '../components/LocationPicker.astro';
       locationPicker.setValue(origin);
       setMapOpen(true);
       locationStatus.textContent = `Ubicación detectada. Precisión aproximada: ${Math.round(result.accuracy)} m.`;
-      updateGeographicResults();
     } catch (error) {
       if (version !== locationRequest) return;
+      locationFailed = true;
       locationStatus.textContent = error instanceof Error ? error.message : 'Ubicación no disponible.';
-    } finally { if (version === locationRequest) nearbyToggle.removeAttribute('aria-busy'); }
+    } finally {
+      if (version === locationRequest) {
+        locationPending = false;
+        updateGeographicResults();
+      }
+    }
   }
   function setNearby(enabled: boolean) {
     nearbyEnabled = enabled;
@@ -283,6 +351,22 @@ import LocationPicker from '../components/LocationPicker.astro';
     locationStatus.textContent = 'Selecciona un punto en el mapa para buscar profesionales cercanos.';
   });
   clearNearby.addEventListener('click', () => setNearby(false));
+  expandNearby.addEventListener('click', () => {
+    const nextRadius = searchRadii[searchRadii.indexOf(searchRadiusKm()) + 1];
+    if (!nearbyEnabled || !origin || nextRadius === undefined) return;
+    distanceFilter.value = String(nextRadius);
+    updateGeographicResults();
+    distanceFilter.focus();
+  });
+  retryNearby.addEventListener('click', () => { nearbyToggle.click(); nearbyToggle.focus(); });
+  document.querySelector('#nearby-select-manually')!.addEventListener('click', () => {
+    mapToggle.click();
+    const map = document.querySelector<HTMLElement>('#client-location [data-geo-map]')!;
+    map.scrollIntoView({ block: 'center' });
+    map.tabIndex = 0;
+    map.focus({ preventScroll: true });
+  });
+  document.querySelector('#nearby-remove-filter')!.addEventListener('click', () => { clearNearby.click(); nearbyToggle.focus(); });
   distanceFilter.addEventListener('change', updateGeographicResults);
   let ratings: Record<number, { total: number; promedio: number | null }> | null = null;
   let catalogState: 'loading' | 'ready' | 'error' = 'loading';
@@ -481,7 +565,15 @@ import LocationPicker from '../components/LocationPicker.astro';
   };
 
   const renderBarbers = () => {
-    if (!grid || !countLabel || catalogState !== 'ready') return;
+    if (!grid || !countLabel) return;
+    const geographic = updateNearbyFeedback();
+    if (geographic.searching) {
+      coverageNotice.hidden = true;
+      grid.innerHTML = '';
+      if (pagination) pagination.innerHTML = '';
+      return;
+    }
+    if (catalogState !== 'ready') return;
     // Coverage follows the catalog's largest existing radius, independent of text filters.
     const locatedPlaces = barbers.map(barber => barber.perfilBarbero?.lugarTrabajo).filter(validCoordinates);
     const outsideCoverage = nearbyEnabled && origin && locatedPlaces.length > 0
@@ -505,8 +597,8 @@ import LocationPicker from '../components/LocationPicker.astro';
     grid.classList.toggle('is-grouped', grouped);
 
     if (visible.length === 0) {
-      grid.innerHTML = nearbyEnabled && origin
-        ? '<p class="barbers-empty">No se encontraron profesionales dentro del radio elegido con los filtros actuales. Amplía la distancia o continúa sin filtro geográfico.</p>'
+      grid.innerHTML = geographic.empty
+        ? ''
         : barbers.length === 0
         ? '<p class="barbers-empty">No hay barberos disponibles por el momento.</p>'
         : '<p class="barbers-empty">No hay barberos que coincidan con los filtros.</p>';
@@ -632,6 +724,7 @@ import LocationPicker from '../components/LocationPicker.astro';
       renderBarbers();
     } catch (error) {
       catalogState = 'error';
+      updateNearbyFeedback();
       if (countLabel) countLabel.textContent = 'No se pudieron cargar los barberos';
       if (grid) grid.innerHTML = '<p class="barbers-empty">No pudimos cargar el catálogo. Revisa tu conexión e inténtalo nuevamente recargando la página.</p>';
       if (pagination) pagination.innerHTML = '';

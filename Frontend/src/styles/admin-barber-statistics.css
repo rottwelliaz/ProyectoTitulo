@@ -1,0 +1,35 @@
+.admin-attentions-open { overflow: hidden; }
+.admin-attentions-dialog {
+  --pro-panel: var(--admin-card); --pro-panel-soft: var(--admin-bg); --pro-line: var(--admin-border); --pro-text: var(--admin-text); --pro-muted: var(--admin-muted);
+  background: var(--pro-panel); border: 1px solid var(--pro-line); border-radius: 16px; box-shadow: 0 24px 90px #0008;
+  color: var(--pro-text); height: auto; margin: auto; max-height: 94dvh; max-width: 1280px; overflow: auto; padding: 0; width: calc(100% - 2rem);
+}
+.admin-attentions-dialog::backdrop { background: #020b18bb; backdrop-filter: blur(7px); }
+.admin-attentions-panel { padding: clamp(1rem, 3vw, 2rem); }
+.admin-attentions-panel .admin-modal-header p { color: var(--pro-muted); margin: .5rem 0 1rem; overflow-wrap: anywhere; }
+.admin-attentions-panel .statistics-kpis { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.admin-attentions-panel .statistics-kpi svg { color: #3b9aff; }
+.admin-attentions-panel .statistics-kpi:nth-child(2) svg { color: #22c55e; }
+.admin-attentions-panel .is-commission svg, .admin-attentions-panel .admin-commission-value { color: #FFC400; }
+html[data-theme='light'] .admin-attentions-panel .admin-commission-value { color: #795300; }
+.admin-attentions-panel .statistics-kpi strong { font-size: clamp(1.4rem, 2vw, 2rem); }
+.admin-attentions-panel .admin-service-summary { margin: 1rem 0; }
+.admin-attention-details { margin-top: 1.2rem; }
+.admin-detail-pagination { align-items: center; display: flex; flex-wrap: wrap; gap: 1rem; justify-content: center; padding: 1rem 0; }
+.admin-detail-pagination button { background: var(--pro-panel-soft); border: 1px solid var(--pro-line); border-radius: 8px; color: var(--pro-text); min-height: 44px; padding: .5rem 1rem; }
+.admin-detail-pagination button:disabled { opacity: .5; }
+#admin-barberos-list .admin-user-card { grid-template-columns: 54px minmax(0, 1fr); border-radius: 16px; }
+#admin-barberos-list .admin-user-actions { border-top: 1px solid var(--admin-border); flex-direction: row; flex-wrap: wrap; grid-column: 1 / -1; padding-top: 1rem; }
+#admin-barberos-list .admin-user-actions button { border-radius: 999px; }
+#admin-barberos-list .admin-user-title-row p { overflow-wrap: anywhere; }
+#admin-barberos-list .admin-user-meta { margin-top: .5rem; }
+#admin-barberos-list .admin-user-meta span { padding: .25rem .6rem; }
+.admin-edit-context { border-top: 1px solid var(--admin-border); color: var(--admin-muted); font-size: .85rem; grid-column: 1 / -1; line-height: 1.7; overflow-wrap: anywhere; padding-top: .8rem; }
+.admin-edit-context h3 { color: var(--admin-text); margin-bottom: .4rem; }
+@media(max-width: 600px) {
+  .admin-attentions-dialog { max-height: 96dvh; width: calc(100% - 1rem); }
+  .admin-attentions-panel .statistics-kpis { grid-template-columns: 1fr; }
+  .admin-attentions-panel .admin-modal-header h2 { font-size: 1.3rem; }
+  #admin-barberos-list .admin-user-title-row { flex-wrap: wrap; gap: .5rem; }
+  #admin-barberos-list .admin-user-actions button { flex: 1 1 auto; justify-content: center; }
+}

@@ -158,7 +158,7 @@ test('puede desactivar durante la solicitud e ignora su respuesta tardía', asyn
   await catalog(page);
   await page.locator('#nearby-toggle').click();
   await expect(page.locator('#nearby-toggle')).toHaveAttribute('aria-busy', 'true');
-  await expect(page.locator('#client-location-status')).toHaveText('Buscando tu ubicación…');
+  await expect(page.locator('#nearby-search-message')).toHaveText('Buscando barberos cerca de ti...');
   await page.locator('#nearby-clear').click();
   expect(await page.evaluate(() => (window as any).geoCleared)).toBe(true);
   await page.evaluate(origin => (window as any).resolveGeo({ timestamp: Date.now(), coords: origin }), origin);

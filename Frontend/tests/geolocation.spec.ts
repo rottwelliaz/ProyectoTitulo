@@ -85,7 +85,7 @@ for (const [mode, message] of [['denied', 'Permiso de ubicación denegado'], ['u
     await expect(page.locator('#client-location-status')).toContainText('Ubicación manual seleccionada');
     await expect(page.locator('#client-location .geo-marker')).toHaveCount(1);
     await page.locator('#barber-search').fill('Profesional 25');
-    await expect(page.locator('#barbers-grid')).toContainText('No se encontraron profesionales dentro del radio');
+    await expect(page.locator('#nearby-search-message')).toHaveText('No encontramos barberos dentro de 5 km de tu ubicación');
     await page.locator('#nearby-clear').click();
     await expect(names(page)).toHaveText(['Profesional 25']);
   });

@@ -15,6 +15,7 @@ import { authenticate, authorizeRoles } from '../middleware/auth';
 import { getPublicProfile } from '../controllers/publicProfile';
 import { getDisponibilidad } from '../controllers/citas';
 import { registrationLimit, publicAvailabilityLimit } from '../middleware/security';
+import { getAdminBarberStatistics } from '../controllers/adminBarberStatistics';
 
 const router = Router();
 router.get('/barberos/calificaciones', publicRatings);
@@ -32,6 +33,7 @@ router.get('/', (req, res, next) => {
   return authenticate(req, res, () => authorizeRoles('admin')(req, res, next));
 }, getUsers);
 router.get('/admin/dashboard', authenticate, authorizeRoles('admin'), getAdminDashboard);
+router.get('/:id/atenciones', authenticate, authorizeRoles('admin'), getAdminBarberStatistics);
 router.get('/barberos/pendientes', authenticate, authorizeRoles('admin'), getPendingBarbers);
 router.patch('/:id/aprobar-barbero', authenticate, authorizeRoles('admin'), approveBarber);
 router.delete('/:id', authenticate, authorizeRoles('admin'), deleteUser);

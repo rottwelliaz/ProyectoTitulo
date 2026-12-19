@@ -68,10 +68,10 @@ export function historicalAppointment<T extends {
 export async function freezeServiceHistory(tx: Prisma.TransactionClient, service: {
   id: string; nombre_servicio: string; precio: number;
 }) {
-  // Only service name and price belong to the service snapshot.
+  // Missing legacy prices are unknown: catalog edits must never manufacture
+  // historical amounts. New reservations already snapshot their price on booking.
   for (const [field, value] of Object.entries({
     nombreServicioReservado: service.nombre_servicio,
-    precioReservado: service.precio,
   })) {
     await tx.cita.updateMany({
       where: { servicioId: service.id, estado: { not: 'disponible' }, [field]: null },
